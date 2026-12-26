@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Battery Buddies: tiny characters for your Mac's battery</title>
 <meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar. Free for macOS 13 or later.">
 <meta property="og:title" content="There’s a cat on my battery">
@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Instrument+Sans:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=ecb5aafa">
+<link rel="stylesheet" href="style.css?v=fdd623dd">
 </head>
 <body>
 <header class="bar">
@@ -23,9 +23,10 @@
 </header>
 
 <main id="top">
-<section class="hero">
+<section class="hero poster">
   <canvas id="poster" role="img" aria-label="A calico cat asleep on a battery, printed in black and orange dots"></canvas>
-  <h1>There’s a cat on my battery</h1>
+  <h1><span>There’s a cat</span> <span>on my battery</span></h1>
+  <div class="slot"></div>
   <p class="total" hidden><b class="count"></b> <span class="unit"></span></p>
   <div class="say">
     <p>And 55 more characters for your Mac’s menu bar. This one wakes up when you plug in.</p>
@@ -38,6 +39,7 @@
   <canvas id="stage" role="img" aria-label="The chosen character, printed in dots"></canvas>
   <h2>Go on, drain it</h2>
   <div class="who" aria-live="polite"><b id="who"></b><p id="what"></p></div>
+  <div class="slot"></div>
   <div class="controls">
     <label for="level"><span class="hide">Battery level</span><output id="levelText" for="level"></output></label>
     <div class="cell"><input id="level" type="range" min="1" max="100"></div>
@@ -68,13 +70,14 @@
   </div>
 </section>
 
-<section class="end">
+<section class="end poster">
   <canvas id="end" aria-hidden="true"></canvas>
-  <h2>It’s awake now. Take it home.</h2>
-  <div class="row"><a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a><p class="fine"><span class="needs">Free. macOS 13 or later.</span> <span class="total" hidden><span class="count"></span> <span class="unit"></span> so far.</span></p></div>
+  <h2><span>It’s awake now.</span> <span>Take it home.</span></h2>
+  <div class="slot"></div>
+  <div class="say"><a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a><p class="fine"><span class="needs">Free. macOS 13 or later.</span> <span class="total" hidden><span class="count"></span> <span class="unit"></span> so far.</span></p></div>
 </section>
 </main>
 
 <footer><p>Battery Buddies by <a href="https://github.com/ruturajbayad">Ruturaj</a></p><p><a href="https://github.com/ruturajbayad/battery-buddies/releases">All versions</a> <a href="https://github.com/ruturajbayad/battery-buddies/issues">Report a problem</a></p></footer>
-<script src="buddies.js?v=d6f0a38e"></script><script src="site.js?v=3fe88f09"></script>
+<script src="buddies.js?v=d6f0a38e"></script><script src="site.js?v=4a8c7e12"></script>
 </body></html>

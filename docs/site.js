@@ -35,13 +35,14 @@ let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<30)return;cons
 addEventListener('pointermove',e=>{if(e.pointerType!='touch'){px=e.clientX;py=e.clientY}},{passive:true});document.documentElement.addEventListener('pointerleave',()=>px=py=-999);
 
 /* ---- the page ---- */
-// how far down its section an element starts or ends
-const edge=(el,side,cv)=>{el=document.querySelector(el);return el.getBoundingClientRect()[side]-cv.getBoundingClientRect().top};
-// on narrow screens the picture fills the space between two pieces of text; on wide ones it never climbs into the headline
-const between=(cv,w,wide,up,down)=>{const a=edge(up,'bottom',cv)+14,b=edge(down,'top',cv)-14,k=min(w*wide/90,(b-a)/38);return{k,x:w*.52,y:(a+b)/2+8*k,p:clamp(k*.8,4,7)}};
-print($('poster'),()=>find('Biscuit'),(w,h)=>{if(w<760)return between($('poster'),w,1.5,'h1',w<560&&!document.querySelector('.hero .total').hidden?'.hero .total':'.say');const k=max(w*1.22,h*1.7)/90;return{k,x:w*.65,y:max(h*.93+5*k,edge('h1','bottom',$('poster'))+25*k),p:clamp(w/150,7,11)}});
-print($('stage'),()=>chosen,(w,h)=>w<760?between($('stage'),w,1.25,'.who','.controls'):{k:min(w*.94,h*1.4)/90,x:w*.67,y:h*.44,p:clamp(w/170,6,10)},{onHot:true});
-print($('end'),()=>find('Biscuit'),(w,h)=>{if(w<760)return between($('end'),w,1.5,'.end h2','.end .row');const k=max(w*1.05,h*1.45)/90;return{k,x:w*.67,y:max(h*.97,edge('.end h2','bottom',$('end'))+25*k),p:clamp(w/150,7,11)}},{onHot:true,set:{chg:true,lvl:92}});
+// The picture fills the space the layout leaves for it (.slot). With room for the full poster it runs off the page instead,
+// starting under the headline and to the right of the text
+const roomy=matchMedia('(min-aspect-ratio: 6/5) and (min-height: 641px)');
+const slot=cv=>{const s=cv.parentElement.querySelector('.slot').getBoundingClientRect(),o=cv.getBoundingClientRect(),k=min(s.width/54,(s.height-16)/39);return{k,x:s.left-o.left+s.width/2-.5*k,y:s.top-o.top+s.height/2+8*k,p:clamp(k*.6,3,10)}};
+const poster=(cv,wide,low)=>(w,h)=>{if(!roomy.matches)return slot(cv);const o=cv.getBoundingClientRect(),box=s=>cv.parentElement.querySelector(s).getBoundingClientRect(),k=w*wide/90;return{k,x:max(w*.65,box('.say').right-o.left+16+27*k),y:max(h*low+5*k,box('h1,h2').bottom-o.top+25*k),p:clamp(k*.5,5,14)}};
+print($('poster'),()=>find('Biscuit'),poster($('poster'),1.22,.93));
+print($('stage'),()=>chosen,()=>slot($('stage')),{onHot:true});
+print($('end'),()=>find('Biscuit'),poster($('end'),1.05,.92),{onHot:true,set:{chg:true,lvl:92}});
 for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
 const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b);return[el,b]});
 function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pressed',x==b);$('who').textContent=b.name;$('what').textContent=b.desc;refresh()}
