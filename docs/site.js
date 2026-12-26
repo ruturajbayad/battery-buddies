@@ -35,16 +35,18 @@ let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<30)return;cons
 addEventListener('pointermove',e=>{if(e.pointerType!='touch'){px=e.clientX;py=e.clientY}},{passive:true});document.documentElement.addEventListener('pointerleave',()=>px=py=-999);
 
 /* ---- the page ---- */
-plain($('live'),()=>chosen);
-print($('poster'),()=>find('Biscuit'),(w,h)=>w<760?{k:w*1.5/90,x:w*.52,y:h*.515,p:5}:{k:max(w*1.22,h*1.7)/90,x:w*.65,y:h*.93+5*max(w*1.22,h*1.7)/90,p:clamp(w/150,7,11)});
-print($('stage'),()=>chosen,(w,h)=>w<760?{k:w*1.25/90,x:w*.5,y:h*.56,p:5}:{k:min(w*.94,h*1.4)/90,x:w*.67,y:h*.44,p:clamp(w/170,6,10)},{onHot:true});
-print($('end'),()=>find('Biscuit'),(w,h)=>w<760?{k:w*1.5/90,x:w*.54,y:h*.64,p:5}:{k:max(w*1.05,h*1.45)/90,x:w*.67,y:h*.97,p:clamp(w/150,7,11)},{onHot:true,set:{chg:true,lvl:92}});
+// how far down its section an element starts or ends
+const edge=(el,side,cv)=>{el=document.querySelector(el);return el.getBoundingClientRect()[side]-cv.getBoundingClientRect().top};
+// on narrow screens the picture fills the space between two pieces of text; on wide ones it never climbs into the headline
+const between=(cv,w,wide,up,down)=>{const a=edge(up,'bottom',cv)+14,b=edge(down,'top',cv)-14,k=min(w*wide/90,(b-a)/38);return{k,x:w*.52,y:(a+b)/2+8*k,p:clamp(k*.8,4,7)}};
+print($('poster'),()=>find('Biscuit'),(w,h)=>{if(w<760)return between($('poster'),w,1.5,'h1',w<560&&!document.querySelector('.hero .total').hidden?'.hero .total':'.say');const k=max(w*1.22,h*1.7)/90;return{k,x:w*.65,y:max(h*.93+5*k,edge('h1','bottom',$('poster'))+25*k),p:clamp(w/150,7,11)}});
+print($('stage'),()=>chosen,(w,h)=>w<760?between($('stage'),w,1.25,'.who','.controls'):{k:min(w*.94,h*1.4)/90,x:w*.67,y:h*.44,p:clamp(w/170,6,10)},{onHot:true});
+print($('end'),()=>find('Biscuit'),(w,h)=>{if(w<760)return between($('end'),w,1.5,'.end h2','.end .row');const k=max(w*1.05,h*1.45)/90;return{k,x:w*.67,y:max(h*.97,edge('.end h2','bottom',$('end'))+25*k),p:clamp(w/150,7,11)}},{onHot:true,set:{chg:true,lvl:92}});
 for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
-const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>choose(b);$('grid').append(el);plain(el.firstChild,()=>b);return[el,b]});
+const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b);return[el,b]});
 function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pressed',x==b);$('who').textContent=b.name;$('what').textContent=b.desc;refresh()}
 function sync(){$('level').value=G.lvl;$('level').style.setProperty('--v',G.lvl/100);$('levelText').textContent=G.lvl+'%';for(const b of $$('.plug')){b.textContent=G.chg?'Unplug':'Plug in';b.setAttribute('aria-pressed',!!G.chg)}refresh()}
 $('level').oninput=e=>{G.lvl=+e.target.value;sync()};for(const b of $$('.plug'))b.onclick=()=>{G.chg=!G.chg;sync()};choose(chosen);sync();
-const tick=()=>$('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});tick();setInterval(tick,5000);
 // the arrow in the install window: dots marching to the folder
 add({cv:$('arrow'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,p=max(6,h/11),n=floor(w/p)-1,m=(h/p-1)/2;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.fillStyle=INK;
   for(let i=0;i<n;i++)for(let j=-5;j<=5;j++){const head=n-1-i;if(!(head<6?abs(j)<=head:abs(j)<2))continue;const s=.3+.2*sin(i*.55-T*5);x.beginPath();x.arc((i+1)*p,h/2+j*p,p*clamp(s+(head<6?.12:0),.1,.5),0,TAU);x.fill()}}});
