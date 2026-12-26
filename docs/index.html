@@ -5,71 +5,74 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Battery Buddies: tiny characters for your Mac's battery</title>
 <meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar. Free for macOS 13 or later.">
-<meta property="og:title" content="Battery Buddies">
-<meta property="og:description" content="56 tiny animated characters that live on your Mac's battery.">
+<meta property="og:title" content="There’s a cat on my battery">
+<meta property="og:description" content="56 tiny animated characters for your Mac's menu bar. Free.">
 <meta property="og:image" content="https://ruturajbayad.github.io/battery-buddies/og.png">
 <meta property="og:url" content="https://ruturajbayad.github.io/battery-buddies/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1d1a45">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Instrument+Sans:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="bar">
-  <a class="name" href="#top">Battery Buddies</a>
+  <a class="name" href="#top"><img src="icon.png" alt="">Battery Buddies</a>
   <nav aria-label="Page"><a href="#characters">Characters</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a></nav>
   <div class="tray"><canvas id="live" role="img" aria-label="The chosen character, live in a menu bar"></canvas><time id="clock"></time></div>
 </header>
 
 <main id="top">
 <section class="hero">
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <div class="words">
-    <h1>Someone lives on your battery</h1>
-    <p>56 tiny animated characters for your Mac’s menu bar. They run when you plug in and nap when you’re low.</p>
+  <canvas id="poster" role="img" aria-label="A calico cat asleep on a battery, printed in black and orange dots"></canvas>
+  <h1>There’s a cat on my battery</h1>
+  <p class="total" hidden><b class="count"></b> <span class="unit"></span></p>
+  <div class="say">
+    <p>And 55 more characters for your Mac’s menu bar. This one wakes up when you plug in.</p>
+    <div class="row"><a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a><button class="button plain plug" type="button" aria-pressed="false">Plug in</button></div>
+    <p class="fine needs">Free. macOS 13 or later.</p>
   </div>
-  <canvas id="big" role="img" aria-label="The chosen character, shown large"></canvas>
-  <div class="get">
-    <a class="button" id="download" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a>
-    <p class="fine"><span id="needs">Free. macOS 13 or later.</span><span id="count" hidden></span></p>
-  </div>
-  <div class="hill" aria-label="More characters"></div>
 </section>
 
-<section class="try" id="characters">
-  <div class="head">
-    <h2>Pick one and try it</h2>
-    <p>Click a character and it moves into the menu bar at the top of this page. Drag the slider to see how it feels about your battery.</p>
-  </div>
+<section class="stage" id="try">
+  <canvas id="stage" role="img" aria-label="The chosen character, printed in dots"></canvas>
+  <h2>Go on, drain it</h2>
+  <div class="who" aria-live="polite"><b id="who"></b><p id="what"></p></div>
   <div class="controls">
-    <label for="level">Battery <output id="levelText" for="level"></output></label>
-    <input id="level" type="range" min="1" max="100">
-    <button id="plug" type="button" aria-pressed="false">Plug in</button>
-    <p aria-live="polite"><b id="who"></b> <span id="what"></span></p>
+    <label for="level"><span class="hide">Battery level</span><output id="levelText" for="level"></output></label>
+    <div class="cell"><input id="level" type="range" min="1" max="100"></div>
+    <button class="button plug" type="button" aria-pressed="false">Plug in</button>
   </div>
+</section>
+
+<section class="all" id="characters">
+  <div class="head"><h2>Pick your roommate</h2><p>All 56 are in the app. Click one and it moves into the bar at the top of this page.</p></div>
   <div id="grid"></div>
 </section>
 
 <section class="facts">
-  <div><h2>It’s a real battery icon</h2><p>Shows your charge, your charger and when you’re running low. Hide Apple’s icon and let your buddy take over.</p></div>
-  <div><h2>Easy on the battery it lives on</h2><p>It draws less when you’re unplugged and stops when you walk away. Want it still? Choose Lowest and it only moves when your pointer comes near.</p></div>
-  <div><h2>Two switches worth having</h2><p>Turn on Low Power Mode in one click, or keep your Mac working with the lid closed. That one stops itself under 15% or if your Mac gets hot.</p></div>
+  <article><h2>It does the actual job</h2><p>Your charge, your charger and a warning when you’re low, all in one icon. Hide Apple’s battery and let your buddy take over.</p><canvas data-b="Dotty" aria-hidden="true"></canvas></article>
+  <article><h2>It knows when to sit still</h2><p>It draws less when you’re unplugged and stops when you walk away. Choose Lowest and it only moves when your pointer comes near.</p><canvas data-b="Phase" aria-hidden="true"></canvas></article>
+  <article><h2>It works with the lid shut</h2><p>One switch keeps your Mac running while closed. It turns itself off under 15% or if your Mac gets hot. Low Power Mode is one click away too.</p><canvas data-b="Tube" aria-hidden="true"></canvas></article>
 </section>
 
 <section class="install" id="install">
-  <img src="window.jpg" width="1320" height="904" alt="The install window: drag Battery Buddies to Applications" loading="lazy">
-  <div>
-    <h2>Installed in three moves</h2>
-    <ol>
-      <li>Open the file you downloaded.</li>
-      <li>Drag Battery Buddies to Applications.</li>
-      <li>Open it and look up at your menu bar.</li>
-    </ol>
-    <p>Apple has checked the app, so it opens like any other. New versions install themselves.</p>
-    <a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a>
+  <div class="window" role="img" aria-label="The install window: drag Battery Buddies onto the Applications folder">
+    <div class="lights"><i></i><i></i><i></i><span>Battery Buddies</span></div>
+    <div class="drag"><figure><img src="icon.png" alt="">Battery Buddies</figure><canvas id="arrow"></canvas><figure><svg viewBox="0 0 120 120"><path d="M8 30a8 8 0 0 1 8-8h26l11 11h51a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="#ff6a13"/><path d="M8 46h104" stroke="#15131c" stroke-width="5"/><path d="M60 58 45 86m15-28 15 28M41 78h38" stroke="#15131c" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M8 30a8 8 0 0 1 8-8h26l11 11h51a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="none" stroke="#15131c" stroke-width="5"/></svg>Applications</figure></div>
   </div>
+  <div class="steps">
+    <h2>Drag it over. Done.</h2>
+    <ol><li>Open the file you downloaded.</li><li>Drag Battery Buddies to Applications.</li><li>Open it and look up at your menu bar.</li></ol>
+    <p>Apple has checked the app, so it opens like any other. New versions install themselves.</p>
+  </div>
+</section>
+
+<section class="end">
+  <canvas id="end" aria-hidden="true"></canvas>
+  <h2>It’s awake now. Take it home.</h2>
+  <div class="row"><a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a><p class="fine"><span class="needs">Free. macOS 13 or later.</span> <span class="total" hidden><span class="count"></span> <span class="unit"></span> so far.</span></p></div>
 </section>
 </main>
 

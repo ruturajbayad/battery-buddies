@@ -1,61 +1,59 @@
-// Runs the app's own character code (buddies.js) in the page.
+// Runs the app's own character code (buddies.js) in the page, plain or printed in dots.
 {
-const $=id=>document.getElementById(id),all=CASTS.flatMap(([style,,list])=>list.map(([fn,name,desc])=>({fn,name,desc,style}))),find=n=>all.find(b=>b.name==n);
-const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-G.dark=true;G.lvl=68;let chosen=find('Biscuit'),px=0,py=0;
+const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)],all=CASTS.flatMap(([,,list])=>list.map(([fn,name,desc])=>({fn,name,desc}))),find=n=>all.find(b=>b.name==n);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,INK='#15131c',HOT='#ff6a13';
+G.dark=false;G.chg=false;G.lvl=68;let chosen=find('Biscuit'),px=-999,py=-999,T=0;
 
-/* ---- drawing ---- */
-const views=[],seen=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.cv==e.target);v.on=e.isIntersecting;if(still&&v.on)settle(v)}),{rootMargin:'60px'});
-// top: how much of the scene (90 x 66) is skipped above the picture
-function show(cv,buddy,{top=0,ground=0}={}){const v={cv,buddy,top,ground,on:false,S:null};views.push(v);seen.observe(cv);return v}
-const fresh=()=>({t:5+Math.random()*20,lvl:G.lvl,chg:+G.chg,low:+(!G.chg&&G.lvl<=20),dt:0});
-function draw(v,dt){
-  const b=v.buddy(),r=Math.min(3,devicePixelRatio||1),w=v.cv.clientWidth,h=v.cv.clientHeight;if(!w)return;
-  if(v.name!=b.name){v.name=b.name;v.S=fresh()}
-  if(v.cv.width!=round(w*r)||v.cv.height!=round(h*r)){v.cv.width=round(w*r);v.cv.height=round(h*r)}
-  const S=v.S,q=1-Math.exp(-dt*5),k=v.cv.width/90;S.dt=dt;S.t+=dt;S.lvl=lerp(S.lvl,G.lvl,q);S.chg=lerp(S.chg,+G.chg,q);S.low=lerp(S.low,+(!G.chg&&G.lvl<=20),q);
-  c=v.cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,v.cv.width,v.cv.height);c.setTransform(k,0,0,k,0,-v.top*k);PU=k;
-  const box=v.cv.getBoundingClientRect();mouse={x:px-(box.left+box.width/2),y:py-(box.top+box.height*.45)};
-  b.fn(S);
-}
-function settle(v){for(let i=0;i<40;i++)draw(v,.03)}
-let last=0;
-function loop(now){requestAnimationFrame(loop);if(now-last<30)return;const dt=Math.min(.06,(now-last)/1000);last=now;for(const v of views)if(v.on)draw(v,dt)}
-addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY},{passive:true});
+/* ---- one buddy, k pixels per unit, its scene's corner at x, y ---- */
+const views=[],now=o=>({lvl:G.lvl,chg:!!G.chg,...o}),fresh=g=>({t:5+Math.random()*20,lvl:g.lvl,chg:+g.chg,low:+(!g.chg&&g.lvl<=20),dt:0});
+function put(ctx,v,b,k,x,y,dt){
+  const g=now(v.set),keep=[G.lvl,G.chg];if(v.name!=b.name){v.name=b.name;v.S=fresh(g)}
+  const S=v.S,q=1-Math.exp(-dt*5),low=+(!g.chg&&g.lvl<=20);S.dt=dt;S.t+=dt;S.lvl=lerp(S.lvl,g.lvl,q);S.chg=lerp(S.chg,+g.chg,q);S.low=lerp(S.low,low,q);
+  G.lvl=g.lvl;G.chg=g.chg;PU=k;const r=v.cv.getBoundingClientRect();mouse={x:px-(r.left+r.width/2),y:py-(r.top+r.height*.45)};
+  c=ctx;c.save();c.setTransform(k,0,0,k,x,y);b.fn(S);c.restore();[G.lvl,G.chg]=keep}
+const size=(v,most=3)=>{const r=Math.min(most,devicePixelRatio||1),w=v.cv.clientWidth,h=v.cv.clientHeight;if(!w)return 0;if(v.cv.width!=round(w*r)||v.cv.height!=round(h*r)){v.cv.width=round(w*r);v.cv.height=round(h*r)}return r};
+const seen=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.cv==e.target);v.on=e.isIntersecting;if(still&&v.on)settle(v)}),{rootMargin:'60px'});
+function add(v){views.push(v);seen.observe(v.cv);return v}
+const plain=(cv,buddy,set)=>add({cv,buddy,set,draw(dt){if(!size(this))return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);put(x,this,this.buddy(),cv.width/90,0,0,dt)}});
+
+/* ---- the same buddy as a print: dots of ink that grow with the shade and step aside for the pointer ----
+   place(w,h) says how big a unit is and where the middle of the battery (43, 29) goes, and the size of a dot */
+const P2=CanvasRenderingContext2D.prototype,noText=f=>{const a=P2.fillText,b=P2.strokeText;P2.fillText=P2.strokeText=()=>{};try{f()}finally{P2.fillText=a;P2.strokeText=b}};
+function print(cv,buddy,place,{set,onHot=false}={}){const o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true}),Z=2;
+  return add({cv,buddy,set,draw(dt){const r=size(this,2);if(!r)return;const w=cv.clientWidth,h=cv.clientHeight,{k,x,y,p}=place(w,h),W=Math.ceil(w/p),H=Math.ceil(h/p);
+    if(o.width!=W*Z||o.height!=H*Z){o.width=W*Z;o.height=H*Z}g.clearRect(0,0,o.width,o.height);const u=k/p*Z;noText(()=>put(g,this,this.buddy(),u,x/p*Z-43*u,y/p*Z-29*u,dt));
+    const d=g.getImageData(0,0,o.width,o.height).data,A=new Path2D,B=new Path2D,box=cv.getBoundingClientRect(),mx=px-box.left,my=py-box.top;
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){let R=0,Q=0,L=0,a=0;for(let n=0;n<Z;n++)for(let m=0;m<Z;m++){const q=((j*Z+n)*o.width+i*Z+m)*4,e=d[q+3]/255;R+=d[q]*e;Q+=d[q+1]*e;L+=d[q+2]*e;a+=e}
+      if(a<.12)continue;a/=4;R/=1020;Q/=1020;L/=1020;const wh=1-a,lum=(R*.3+Q*.59+L*.11)+wh,sat=max(R,Q,L)-min(R,Q,L);let s,alt;
+      if(onHot){const l=(lum-wh)/a;alt=l>.5;s=(alt?.25+(l-.5)*1.7:.35+(.5-l)*1.6)*a}else{alt=sat>.3;s=alt?.35+sat*.8:(1-lum)*1.12+.02;if(!alt&&1-lum<.02)continue}
+      let X=(i+.5+(j&1)*.5)*p,Y=(j+.5)*p,D=p*.62*sqrt(clamp(s,0,1));const q=hypot(X-mx,Y-my),f=max(0,1-q/130);if(f){X+=(X-mx)/max(q,1)*f*f*34;Y+=(Y-my)/max(q,1)*f*f*34;D*=1-f*.35}
+      const t=alt?B:A;t.moveTo(X+D,Y);t.arc(X,Y,D,0,TAU)}
+    const x2=cv.getContext('2d');x2.setTransform(r,0,0,r,0,0);x2.clearRect(0,0,w,h);x2.fillStyle=onHot?'#fff':HOT;x2.fill(B);x2.fillStyle=INK;x2.fill(A)}})}
+
+const settle=v=>{for(let i=0;i<40;i++)v.draw(.03)},refresh=()=>{if(still)for(const v of views)if(v.on)settle(v)};
+let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<30)return;const dt=Math.min(.06,(t-last)/1000);last=t;T+=dt;for(const v of views)if(v.on)v.draw(dt)}
+addEventListener('pointermove',e=>{if(e.pointerType!='touch'){px=e.clientX;py=e.clientY}},{passive:true});document.documentElement.addEventListener('pointerleave',()=>px=py=-999);
 
 /* ---- the page ---- */
-show($('live'),()=>chosen);show($('big'),()=>chosen,{top:1});
-const buttons=[];
+plain($('live'),()=>chosen);
+print($('poster'),()=>find('Biscuit'),(w,h)=>w<760?{k:w*1.5/90,x:w*.52,y:h*.515,p:5}:{k:max(w*1.22,h*1.7)/90,x:w*.65,y:h*.93+5*max(w*1.22,h*1.7)/90,p:clamp(w/150,7,11)});
+print($('stage'),()=>chosen,(w,h)=>w<760?{k:w*1.25/90,x:w*.5,y:h*.56,p:5}:{k:min(w*.94,h*1.4)/90,x:w*.67,y:h*.44,p:clamp(w/170,6,10)},{onHot:true});
+print($('end'),()=>find('Biscuit'),(w,h)=>w<760?{k:w*1.5/90,x:w*.54,y:h*.64,p:5}:{k:max(w*1.05,h*1.45)/90,x:w*.67,y:h*.97,p:clamp(w/150,7,11)},{onHot:true,set:{chg:true,lvl:92}});
+for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
+const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>choose(b);$('grid').append(el);plain(el.firstChild,()=>b);return[el,b]});
 function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pressed',x==b);$('who').textContent=b.name;$('what').textContent=b.desc;refresh()}
-function refresh(){if(still)for(const v of views)if(v.on)settle(v)}
-for(const n of['Sakura','Disco','Cinder','Ember','Trio','Sunny']){const b=find(n),el=document.createElement('button');el.type='button';el.setAttribute('aria-label',`Try ${n}`);el.append(document.createElement('canvas'));el.onclick=()=>choose(b);document.querySelector('.hill').append(el);show(el.firstChild,()=>b)}
-for(const b of all){const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>choose(b);$('grid').append(el);buttons.push([el,b]);show(el.firstChild,()=>b)}
-const sync=()=>{$('level').value=G.lvl;$('levelText').textContent=G.lvl+'%';$('plug').textContent=G.chg?'Unplug':'Plug in';$('plug').setAttribute('aria-pressed',!!G.chg);refresh()};
-$('level').oninput=e=>{G.lvl=+e.target.value;sync()};$('plug').onclick=()=>{G.chg=!G.chg;sync()};choose(chosen);sync();
+function sync(){$('level').value=G.lvl;$('level').style.setProperty('--v',G.lvl/100);$('levelText').textContent=G.lvl+'%';for(const b of $$('.plug')){b.textContent=G.chg?'Unplug':'Plug in';b.setAttribute('aria-pressed',!!G.chg)}refresh()}
+$('level').oninput=e=>{G.lvl=+e.target.value;sync()};for(const b of $$('.plug'))b.onclick=()=>{G.chg=!G.chg;sync()};choose(chosen);sync();
 const tick=()=>$('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});tick();setInterval(tick,5000);
-requestAnimationFrame(still?()=>refresh():loop);
+// the arrow in the install window: dots marching to the folder
+add({cv:$('arrow'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,p=max(6,h/11),n=floor(w/p)-1,m=(h/p-1)/2;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.fillStyle=INK;
+  for(let i=0;i<n;i++)for(let j=-5;j<=5;j++){const head=n-1-i;if(!(head<6?abs(j)<=head:abs(j)<2))continue;const s=.3+.2*sin(i*.55-T*5);x.beginPath();x.arc((i+1)*p,h/2+j*p,p*clamp(s+(head<6?.12:0),.1,.5),0,TAU);x.fill()}}});
+requestAnimationFrame(still?refresh:loop);
+if(/iPhone|iPad|Android/.test(navigator.userAgent))for(const e of $$('.needs'))e.textContent='Free. Open this page on your Mac to install.';
 
-if(/iPhone|iPad|Android/.test(navigator.userAgent))$('needs').textContent='Free. Open this page on your Mac to install.';
-
-/* ---- how many downloads: GitHub counts them, for every version ---- */
+/* ---- how many downloads: GitHub counts them, for every version. Automatic updates use another file ---- */
+const total=n=>{if(!(n>0))return;for(const e of $$('.count'))e.textContent=n.toLocaleString();for(const e of $$('.unit'))e.textContent=n==1?'download':'downloads';for(const e of $$('.total'))e.hidden=false};
+const saved=v=>{try{return v?localStorage.setItem('downloads',v):+localStorage.getItem('downloads')}catch{return 0}};
 fetch('https://api.github.com/repos/ruturajbayad/battery-buddies/releases?per_page=100').then(r=>r.ok?r.json():Promise.reject()).then(rs=>{
-  const n=rs.flatMap(r=>r.assets).filter(a=>a.name=='Battery.Buddies.dmg').reduce((s,a)=>s+a.download_count,0);
-  if(n){$('count').textContent=`${n.toLocaleString()} ${n==1?'download':'downloads'}`;$('count').hidden=false}}).catch(()=>{});
-
-/* ---- the sunset: a few colours and an ordered dither, one dot per 4 px ---- */
-const BM=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64);
-const hex=a=>a.map(h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16))),SKY=hex(['#1d1a45','#2f2768','#53358a','#8a4598','#c95b93','#f0838a','#ffab8c','#ffcfa0']),SUN=hex(['#fff6cf','#ffe9a3','#ffd27d','#ffb56b']),FAR=hex(['#b2568f','#8a4590','#6b3c8a']),NEAR=hex(['#5b3786','#472d74','#3a2768','#2b2150']),GROUND=hex(['#2c4a4a','#213a45','#1a2440','#17142f']);
-const hash=n=>{const s=Math.sin(n*127.1)*43758.5;return s-Math.floor(s)};
-function scene(){
-  const cv=$('scene'),D=4,w=Math.ceil(cv.clientWidth/D),h=Math.ceil(cv.clientHeight/D);if(!w||cv.width==w&&cv.height==h)return;cv.width=w;cv.height=h;
-  const x=cv.getContext('2d'),im=x.createImageData(w,h),put=(i,j,p)=>{if(i<0||j<0||i>=w||j>=h)return;const o=(j*w+i)*4;im.data[o]=p[0];im.data[o+1]=p[1];im.data[o+2]=p[2];im.data[o+3]=255};
-  const pick=(pal,v,i,j)=>{v=Math.max(0,Math.min(pal.length-1.001,v));const k=Math.floor(v);return pal[k+(v-k>BM[(j%8)*8+i%8]?1:0)]};
-  const b=$('big').getBoundingClientRect(),t=cv.getBoundingClientRect(),cx=(b.left+b.width/2-t.left)/D,words=document.querySelector('.words').getBoundingClientRect(),low=(words.bottom-t.top)/D,R=Math.min(b.width*.37/D,(h-38-low)*.52),cy=low+5+R,flat=h-38;
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const d=Math.hypot(i-cx,j-cy);put(i,j,d<R?pick(SUN,(j-cy+R)/(2*R)*3.4,i,j):pick(SKY,Math.pow(j/flat,1.25)*7.2+Math.max(0,1-(d-R)/(R*1.2))*1.1*(j/flat),i,j))}
-  for(let n=0;n<w*.45;n++){const i=Math.floor(hash(n)*w),j=13+Math.floor(hash(n+99)*h*.36);if(Math.hypot(i-cx,j-cy)<R+10||Math.abs(i-w/2)<words.width/D/2+4&&j<low+2)continue;const big=n%8==0;put(i,j,big?[255,255,255]:n%2?[201,184,245]:[143,127,208]);if(big)for(const[a,e]of[[-1,0],[1,0],[0,-1],[0,1]])put(i+a,j+e,[168,147,230])}
-  const hill=(base,amp,f,ph,pal,lit)=>{for(let i=0;i<w;i++){const y=Math.round(base+Math.sin(i*f+ph)*amp+Math.sin(i*f*2.7+ph*2)*amp*.35);for(let j=y;j<h;j++)put(i,j,j==y?lit:pick(pal,(j-y)/13,i,j))}};
-  hill(flat-13,6,.035,1,FAR,[255,183,154]);hill(flat-2,5,.05,4,NEAR,[196,99,154]);
-  const g=h-14;for(let i=0;i<w;i++){for(let j=g;j<h;j++)put(i,j,pick(GROUND,(j-g)/3.2,i,j));const e=1+Math.floor(hash(i*3.3)*3);for(let j=1;j<=e;j++)put(i,g-j,i%3?[60,107,85]:[91,154,99])}
-  x.putImageData(im,0,0)}
-new ResizeObserver(scene).observe($('scene'));new ResizeObserver(()=>{$('scene').width=0;scene()}).observe(document.querySelector('.words'));document.fonts?.ready.then(()=>{$('scene').width=0;scene()});
+  const n=rs.flatMap(r=>r.assets).filter(a=>a.name=='Battery.Buddies.dmg').reduce((s,a)=>s+a.download_count,0);if(n)saved(n);total(n)}).catch(()=>total(saved()));
 }

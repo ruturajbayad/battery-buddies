@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Five white heroes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Instrument+Sans:wdth,wght@75..100,500..700&family=Familjen+Grotesk:wght@500;700&family=Jersey+10&family=Big+Shoulders+Display:wght@800;900&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:#15131c;font:500 17px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,p{margin:0}h1{text-wrap:balance}a{color:inherit}canvas{display:block}.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:focus-visible{outline:3px solid #2438ff;outline-offset:3px}
+.hero{position:relative;height:100svh;min-height:640px;overflow:hidden;display:none;background:#fff;isolation:isolate}.hero.on{display:block}
+.hero>canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.top{position:absolute;inset:0 0 auto;height:68px;padding:0 clamp(18px,3vw,44px);display:flex;align-items:center;gap:28px;font-weight:600;font-size:16px;z-index:2}.top a{text-decoration:none}.top b{display:flex;align-items:center;gap:10px;margin-right:auto;font-weight:700}.top img{width:34px}
+.btn{display:inline-block;padding:17px 28px 18px;background:#15131c;color:#fff;font-weight:700;font-size:18px;line-height:1;text-decoration:none;white-space:nowrap}.btn:hover{background:#2438ff}.btn:active{transform:translateY(2px)}
+.n{font-variant-numeric:tabular-nums}.small{font-size:15px;color:#5b5768}
+
+/* 1 board */
+#h1 .foot{position:absolute;inset:auto 0 74px;padding:0 clamp(18px,3vw,44px);display:flex;align-items:center;gap:24px 48px;flex-wrap:wrap}#h1 .foot p:first-child{max-width:31em;margin-right:auto}
+#h1 .btn{background:#2438ff}#h1 .btn:hover{background:#15131c}
+/* 2 clouds */
+#h2 .mid{position:absolute;inset:clamp(96px,14svh,150px) 20px auto;text-align:center}#h2 h1{font-size:clamp(44px,8vw,118px);line-height:.94;font-weight:700;font-stretch:78%;letter-spacing:-.035em;max-width:9.5em;margin:auto}
+#h2 .mid p{margin:22px auto 26px;max-width:30em;font-size:19px}#h2 .row{display:flex;gap:14px 22px;justify-content:center;align-items:center;flex-wrap:wrap}#h2 .row span{background:#fff;padding:4px 8px;font-weight:600}
+#h2 .pet{position:absolute;left:50%;bottom:7svh;width:min(600px,104vw);aspect-ratio:90/56;translate:-52% 0;z-index:-2}#h2 .btn{border-radius:99px;background:#2438ff}#h2 .btn:hover{background:#15131c}
+/* 3 bloom */
+#h3 .pet{position:absolute;right:max(-30px,1vw);bottom:9svh;width:min(720px,58vw);aspect-ratio:90/60}
+#h3 .say{position:absolute;left:clamp(18px,5vw,84px);bottom:15svh;max-width:380px}#h3 .say p{font-size:18px;margin-bottom:24px}#h3 .btn{background:#e0457b;font-family:"Pixelify Sans";font-size:22px}#h3 .btn:hover{background:#15131c}#h3 .say .c{margin:18px 0 0;font:400 27px/1 "Jersey 10"}
+/* 4 shapeshifter */
+#h4{font-family:"Familjen Grotesk",sans-serif}#h4 .say{position:absolute;left:clamp(18px,5vw,84px);top:50%;translate:0 -54%;width:min(560px,44vw)}#h4 h1{font-size:clamp(44px,6vw,88px);line-height:.98;letter-spacing:-.04em;font-weight:700}#h4 .say p{font-size:19px;margin:24px 0 28px;max-width:27em}
+#h4 .who{position:absolute;right:clamp(18px,25vw,480px);top:71svh;translate:50% 0;font-weight:700;font-size:21px;background:#fff;padding:6px 12px}#h4 .row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}#h4 .row strong{font:400 46px/1 "Jersey 10"}#h4 .row span{line-height:1.1}
+/* 5 poster */
+#h5 h1{position:absolute;left:clamp(16px,3.4vw,54px);top:78px;font:900 clamp(70px,min(14.4vw,25svh),232px)/.8 "Big Shoulders Display",Impact,sans-serif;letter-spacing:-.02em;max-width:5.4em}
+#h5 .say{position:absolute;left:clamp(18px,3.6vw,58px);bottom:88px;width:min(330px,80vw)}#h5 .say p{margin-bottom:20px;font-size:18px;background:#fff}#h5 .btn{background:#ff6a13;color:#15131c}#h5 .btn:hover{background:#15131c;color:#fff}
+#h5 .tot{position:absolute;right:clamp(16px,3.4vw,54px);top:84px;text-align:right;font-weight:600;line-height:1.15;background:#fff;padding:4px 0 8px 12px}#h5 .tot b{display:block;font:900 clamp(44px,5.6vw,84px)/.85 "Big Shoulders Display",Impact,sans-serif}
+
+.pick{position:fixed;left:50%;bottom:14px;translate:-50% 0;z-index:9;display:flex;align-items:center;gap:4px;background:#15131c;color:#fff;padding:5px;border-radius:12px;font-size:14px;white-space:nowrap;max-width:calc(100vw - 16px)}[hidden]{display:none!important}.pick button{all:unset;cursor:pointer;padding:9px 13px;border-radius:8px;font-weight:600}.pick button[aria-pressed=true]{background:#fff;color:#15131c}.pick button:focus-visible{outline:2px solid #fff}.pick span{padding:0 10px;color:#bdb8cc}
+@media(max-width:760px){.top a:not(:first-child){display:none}.pick span{display:none}.pick button{padding:9px 10px}#h1 .foot{gap:16px}#h1 .foot p:first-child{font-size:16px}#h3 .pet{width:104vw;right:-18vw;bottom:27svh}#h3 .say{bottom:86px;right:18px;max-width:none}#h3 .say p{font-size:16px;margin-bottom:14px}#h3 .say .c{margin-top:12px}#h4 .say{top:auto;bottom:86px;translate:0;width:auto;right:18px}#h4 .say p{font-size:17px;margin:14px 0 18px}#h4 .row strong{font-size:38px}#h4 .row{gap:9px;flex-wrap:nowrap}#h4 .row .btn{padding-inline:20px}#h4 .row span{font-size:15px}#h4 .who{right:50%;top:46svh}#h5 .tot{top:auto;bottom:92px}#h5 .say p{font-size:16px}#h2 .pet{bottom:9svh}}
+</style></head><body>
+<section class="hero" id="h1"><canvas class="fx"></canvas><h1 class="hide">Someone lives on your battery</h1><div class="foot"><p>56 tiny animated characters for your Mac’s menu bar. Move across the board to charge the battery.</p><p class="small">Free. macOS 13 or later.</p><a class="btn" href="#">Download for Mac</a></div></section>
+<section class="hero" id="h2"><canvas class="fx"></canvas><canvas class="pet"></canvas><div class="mid"><h1>Your battery is on cloud nine</h1><p>56 tiny animated characters that live in your Mac’s menu bar.</p><div class="row"><a class="btn" href="#">Download for Mac</a><span><span class="n"></span> downloads</span></div></div></section>
+<section class="hero" id="h3"><canvas class="pet"></canvas><canvas class="fx" style="z-index:0;pointer-events:none"></canvas><h1 class="hide">Watch your battery bloom</h1><div class="say"><p>56 tiny animated characters that grow, nap and party with your Mac’s charge.</p><a class="btn" href="#">Download for Mac</a><p class="c"><span class="n"></span> downloads</p></div></section>
+<section class="hero" id="h4"><canvas class="fx"></canvas><div class="say"><h1>One battery, 56 personalities</h1><p>Pick who lives in your Mac’s menu bar. Change your mind as often as you like.</p><div class="row"><a class="btn" href="#">Download for Mac</a><strong class="n"></strong><span>downloads<br>so far</span></div></div><p class="who"></p></section>
+<section class="hero" id="h5"><canvas class="fx"></canvas><h1>There’s a cat on my battery</h1><div class="say"><p>And 55 more characters for your Mac’s menu bar. This one wakes up when you plug in.</p><a class="btn" href="#">Download for Mac</a></div><p class="tot"><b class="n"></b>downloads</p></section>
+<nav class="pick" aria-label="Choose a hero"></nav>
+<script src="../docs/buddies.js"></script><script>
+{
+const Q=(s,e=document)=>e.querySelector(s),COUNT=1284,all=CASTS.flatMap(g=>g[2].map(([fn,name,desc])=>({fn,name,desc}))),by=n=>all.find(b=>b.name==n);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;G.dark=false;
+document.querySelectorAll('.n').forEach(e=>e.textContent=COUNT.toLocaleString());
+document.querySelectorAll('.hero').forEach(h=>h.insertAdjacentHTML('beforeend','<header class="top"><b><img src="../docs/icon.png" alt="">Battery Buddies</b><a href="#">Characters</a><a href="#">Install</a><a href="#">GitHub</a></header>'));
+const BY=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64),bay=(i,j)=>BY[(j&7)*8+(i&7)];
+let mx=-999,my=-999,moved=-9,T=0;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;moved=T},{passive:true});
+const fit=(cv,d)=>{const w=Math.ceil(cv.clientWidth*d),h=Math.ceil(cv.clientHeight*d);if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h;return true}return false};
+const DPR=Math.min(2,devicePixelRatio||1);
+// one character on a clear canvas, k pixels per unit
+const state=(o={})=>({t:6,lvl:68,chg:0,low:0,dt:0,...o});
+function put(ctx,b,S,k,x,y,dt){G.lvl=S.lvl;G.chg=S.chg>.5;PU=k;S.dt=dt;S.t+=dt;mouse={x:0,y:0};const old=c;c=ctx;c.save();c.setTransform(k,0,0,k,x,y);b.fn(S);c.restore();c=old}
+// words as a grid of on/off squares
+function words(w,h,lines,size,font,x,y,lead){const Z=6,o=document.createElement('canvas');o.width=w*Z;o.height=h*Z;const q=o.getContext('2d',{willReadFrequently:true});q.scale(Z,Z);q.font=`700 ${size}px ${font}`;lines.forEach((l,i)=>q.fillText(l,x,y+i*lead));const d=q.getImageData(0,0,w*Z,h*Z).data,out=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)out[j*w+i]=d[((j*Z+3)*w*Z+i*Z+3)*4+3]>120;return out}
+const PIX='"Pixelify Sans"',NUM='"Jersey 10"';
+// the biggest size at which every line fits
+const fits=(L,w,most,font)=>{const q=document.createElement('canvas').getContext('2d');q.font=`700 100px ${font}`;return floor(min(most,w/max(...L.map(l=>q.measureText(l).width))*100))};
+
+/* 1. A sign board: the headline, the cat, the battery and the count are all dots */
+const board=(()=>{const cv=Q('#h1 .fx'),x=cv.getContext('2d');let W,H,p,A,num,bt,bh,lvl=.68,cat=20,dir=1,ph=0;
+ function lay(){const w=cv.clientWidth,small=w<760;p=small?w/124:w/250;W=Math.ceil(w/p);const foot=small?250:170;H=Math.floor((cv.clientHeight-foot)/p);const bh0=small?24:30;
+  const L=small?['Someone','lives on','your','battery']:['Someone lives','on your battery'],fs=fits(L,W-(small?9:18),(H-60)/L.length/.8,PIX),ld=round(fs*.86),y0=ceil(68/p)+fs*.72+max(0,(H-68/p-bh0-22-L.length*ld)*.45);A=words(W,H,L,fs,PIX,small?4:8,round(y0),ld);
+  bh=small?24:30;bt=H-bh-2;const s=fits([COUNT.toLocaleString()+' downloads'],W-(small?26:34),small?24:33,NUM);num=words(W,H,[COUNT.toLocaleString()+' downloads'],s,NUM,small?9:12,round(bt+bh/2+s*.29),0)}
+ return dt=>{if(fit(cv,DPR)||!A)lay();x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,cv.clientWidth,cv.clientHeight);
+  const goal=T-moved<4&&mx>0?clamp(mx/cv.clientWidth,.04,1):.68+.2*Math.sin(T*.5);lvl=lerp(lvl,goal,1-Math.exp(-dt*5));cat+=dir*dt*9;ph+=dt*6;if(cat>W-62||cat<12)dir*=-1;
+  const L=4,R=W-8,fill=L+3+(R-L-5)*lvl,art=[...DCAT.head,...DCAT.legs[floor(ph)%4]],cx=round(cat),z=3,cy=bt-8*z,P=[new Path2D,new Path2D,new Path2D];
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const X=(i+.5)*p,Y=(j+.5)*p,d=hypot(X-mx,Y-my),near=max(0,1-d/110);let k=0,r=.13;
+   if(A[j*W+i]){k=1;r=.43}
+   else if(j>=bt&&j<bt+bh){const a=i-L,b=R-i,e=j-bt,f=bt+bh-1-j,edge=min(a,b,e,f),cor=min(a,b)+min(e,f);
+    if(b<0&&b>=-3&&b<=-2&&abs(j-bt-bh/2+.5)<4){k=1;r=.43}
+    else if(edge>=0&&cor>=3){if(edge==0||cor==3){k=1;r=.43}else if(edge>2&&i<=fill){k=2;r=.36+.09*sin(i*.16+j*.12-T*2.4);if(num[j*W+i]){k=0;r=.06}}else if(edge>2&&num[j*W+i]){k=1;r=.43}}}
+   else if(j>=cy&&j<bt){const a=floor((i-cx)/z),b=floor((j-cy)/z);if(a>=0&&a<16&&b>=0&&art[b][dir>0?a:15-a]=='#'){k=1;r=.43}}
+   if(k==0)r=max(r*(.8+.35*sin(i*.09+j*.13+T)),.13*0+near*.34);r=min(.5,r+(k?near*.07:0));
+   const q=P[k];q.moveTo(X+r*p,Y);q.arc(X,Y,r*p,0,TAU)}
+  x.fillStyle='#c9cdf5';x.fill(P[0]);x.fillStyle='#15131c';x.fill(P[1]);x.fillStyle='#2438ff';x.fill(P[2])}})();
+
+/* 2. Cobalt clouds, drawn with one colour and an ordered dither. The pointer blows a hole in them */
+const clouds=(()=>{const cv=Q('#h2 .fx'),pet=Q('#h2 .pet'),S=state({lvl:88}),D=.25;let im,x,holes=[];cv.style.imageRendering='pixelated';
+ const R=new Float32Array(65536);for(let i=0;i<65536;i++){const s=sin(i*12.9898)*43758.5453;R[i]=s-floor(s)}
+ const nz=(a,b)=>{const i=floor(a),j=floor(b),u=a-i,v=b-j,s=u*u*(3-2*u),t=v*v*(3-2*v),g=(p,q)=>R[((q&255)<<8)|(p&255)];return (g(i,j)*(1-s)+g(i+1,j)*s)*(1-t)+(g(i,j+1)*(1-s)+g(i+1,j+1)*s)*t};
+ return dt=>{if(fit(cv,D)||!im){x=cv.getContext('2d');im=x.createImageData(cv.width,cv.height)}const w=cv.width,h=cv.height,d=new Uint32Array(im.data.buffer),t=T*.22,px=mx*D,py=my*D,on=T-moved<1.4?1-(T-moved)/1.4:0,sc=1/clamp(w/9,22,44);
+  for(let j=0;j<h;j++){const v=j/h,low=max(0,(v-.56)/.44);for(let i=0;i<w;i++){const u=abs(i/w-.5)*2,side=(w<200?0:1)*max(0,u-.52)*1.05*max(0,1-abs(v-.42)*1.2);let a=low*1.55+side-.42;
+    if(a>-.42){const n=nz(i*sc+t,j*sc*1.7)*.62+nz(i*sc*2.3+t*1.7,j*sc*3.6+9)*.38;a+=(n-.34)*1.15*(low+side>0?1:0);if(on){const q=hypot(i-px,j-py);a-=on*max(0,1-q/24)*1.3}}else a=0;
+    a-=.75*max(0,1-hypot((i-w*.49)/(w*(w<200?.4:.15)),(j-h*.735)/(h*.17)))*(v<.9?1:0)+max(0,.13-v)*8;
+    d[j*w+i]=a>.0&&min(.93,a)>bay(i,j)?0xffff3824:0}}
+  x.putImageData(im,0,0);fit(pet,DPR);const g=pet.getContext('2d');g.clearRect(0,0,pet.width,pet.height);const k=pet.width/90;put(g,by('Biscuit'),S,k,0,sin(T*1.1)*k*.7+k*1.5,dt)}})();
+
+/* 3. Petals fall and pile up on the letters and the button, one pixel at a time */
+const bloom=(()=>{const cv=Q('#h3 .fx'),pet=Q('#h3 .pet'),btn=Q('#h3 .btn'),S=state({lvl:92}),D=.25,COL=['#f7a8c4','#ef7fa8','#fbd0de','#e0457b'];let W,H,solid,rest,fly=[],x;cv.style.imageRendering='pixelated';
+ function lay(){W=cv.width;H=cv.height;const s=W<190,L=s?['Watch','your','battery','bloom']:['Watch your','battery bloom'],fs=s?fits(['battery'],W*.8,21,PIX):clamp(round(W/9.6),24,40);solid=words(W,H,L,fs,PIX,round(W*(s?.05:.056)),s?round(H*.155):round(H*.27),round(fs*.86));rest=new Map();fly=[];
+  const b=btn.getBoundingClientRect(),o=cv.getBoundingClientRect();btnBox=[b.left-o.left,b.top-o.top,b.right-o.left].map(v=>round(v*D))}
+ let btnBox=[0,0,0];const hit=(i,j)=>j>=H-1||i>=0&&i<W&&j>=0&&(solid[j*W+i]||rest.has(j*W+i))||j==btnBox[1]&&i>=btnBox[0]&&i<btnBox[2];
+ return dt=>{if(fit(cv,D)||!solid){x=cv.getContext('2d');lay()}
+  fit(pet,DPR);const g=pet.getContext('2d');g.clearRect(0,0,pet.width,pet.height);put(g,by('Sakura'),S,pet.width/90,0,0,dt);
+  const wind=sin(T*.5)*5-9;for(let n=0;n<2;n++)if(fly.length<260&&Math.random()<dt*34)fly.push({x:Math.random()*W*1.25,y:-2,s:Math.random()*9,v:9+Math.random()*9,c:COL[floor(Math.random()*4)],b:Math.random()<.35?2:1});
+  const px=mx*D,py=my*D,blow=T-moved<.25;
+  for(const f of fly){f.x+=(wind+sin(T*2.2+f.s)*9)*dt;f.y+=f.v*dt;if(blow){const d=hypot(f.x-px,f.y-py);if(d<18){f.x+=(f.x-px)/max(d,1)*50*dt;f.y+=(f.y-py)/max(d,1)*50*dt}}
+   const i=round(f.x),j=round(f.y);if(j>0&&hit(i,j+1)){let a=i;if(!hit(i-1,j+1))a=i-1;else if(!hit(i+1,j+1))a=i+1;if(a!=i)f.x=a;else{if(!hit(i,j)&&i>=0&&i<W)rest.set(j*W+i,{c:f.c,t:T+9+Math.random()*16});f.dead=1}}if(j>H||i<-20)f.dead=1}
+  fly=fly.filter(f=>!f.dead);
+  x.clearRect(0,0,W,H);x.fillStyle='#15131c';for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(solid[j*W+i])x.fillRect(i,j,1,1);
+  for(const[k,r]of rest){const i=k%W,j=floor(k/W);if(r.t<T||blow&&hypot(i-px,j-py)<9){rest.delete(k);if(r.t>=T)fly.push({x:i,y:j-1,s:Math.random()*9,v:12,c:r.c,b:1});continue}x.fillStyle=r.c;x.fillRect(i,j,1,1)}
+  for(const f of fly){x.fillStyle=f.c;x.fillRect(round(f.x),round(f.y),f.b,1)}}})();
+
+/* 4. One battery breaks into big pixels and comes back as somebody else, tinting the page with its own colours */
+const shift=(()=>{const cv=Q('#h4 .fx'),x=cv.getContext('2d'),who=Q('#h4 .who'),order=['Sunny','Plasma','Cinder','Tube','Glimmer','Pop','Vortex','Tide','Boogie','Quartz','Ember','Fuji'].map(by),big=document.createElement('canvas'),tiny=document.createElement('canvas');let n=0,at=0,S=state({lvl:74}),swapped=true;who.textContent=order[0].name;
+ const next=()=>{at=T;swapped=false};Q('#h4').addEventListener('click',e=>{if(!e.target.closest('a'))next()});
+ return dt=>{fit(cv,DPR);if(!still&&T-at>3.6)next();const a=T-at,m=a<.45?a/.45:a<1?1-(a-.45)/.55:0;if(!swapped&&a>=.45){swapped=true;n=(n+1)%order.length;S=state({lvl:60+(n*13)%40});who.textContent=order[n].name}
+  const w=cv.width,h=cv.height,s=w<760*DPR,bw=round(s?w*1.02:min(w*.6,h*1.12)),k=bw/90,bx=s?w*.0:w-bw-w*.015,byy=s?h*.09:h*.5-29*k;big.width=bw;big.height=round(66*k);put(big.getContext('2d'),order[n],S,k,0,0,dt);
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);
+  // its own colours, as loose squares that thin out towards the words
+  const q=round((s?15:20)*DPR),tw=18,th=13,o=tiny;o.width=tw;o.height=th;let y=o.getContext('2d',{willReadFrequently:true});y.drawImage(big,big.width*.2,big.height*.1,big.width*.6,big.height*.62,0,0,tw,th);const d=y.getImageData(0,0,tw,th).data,pal=[];for(let q=0;q<d.length;q+=4)if(d[q+3]>200&&max(d[q],d[q+1],d[q+2])-min(d[q],d[q+1],d[q+2])>60)pal.push(q);const cols=ceil(w/q),rows=ceil(h/q);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const X=(i+.5)*q,Y=(j+.5)*q,u=hypot((X-bx-bw*.48)/(bw*.62),(Y-byy-29*k)/(h*(s?.33:.58))),v=clamp(1.02-u+m*.35+.1*sin(i*.7+T*.9)*sin(j*.6-T*.7))*.62+(hypot(X-mx*DPR,Y-my*DPR)<70*DPR?.25:0);if(Y<72*DPR||(s?Y>h*.5:X<w*.46)||v<bay(i,j))continue;
+   let c0=(clamp(floor((X-bx)/bw*tw),1,tw-2)+clamp(floor((Y-byy)/(66*k)*th*1.1),4,th-3)*tw)*4;if(d[c0+3]<200||d[c0]+d[c0+1]+d[c0+2]<200)c0=pal[(i*7+j*13)%pal.length];if(c0==null)continue;x.fillStyle=`rgb(${d[c0]},${d[c0+1]},${d[c0+2]})`;x.globalAlpha=.9;const z=q*(.34+.5*v);x.fillRect(X-z/2|0,Y-z/2|0,z|0,z|0)}
+  x.globalAlpha=1;x.fillStyle='#fff';
+  if(m>.02){const b=lerp(3,40,m*m)*DPR,ww=max(4,round(bw/b)),hh=max(3,round(big.height/b));o.width=ww;o.height=hh;y=o.getContext('2d');y.imageSmoothingEnabled=true;y.drawImage(big,0,0,ww,hh);x.imageSmoothingEnabled=false;x.drawImage(o,bx,byy,bw,big.height);x.imageSmoothingEnabled=true}else x.drawImage(big,bx,byy)}})();
+function ceil(v){return Math.ceil(v)}
+
+/* 5. A two-ink halftone poster of Biscuit. The dots make room for the pointer */
+const poster=(()=>{const cv=Q('#h5 .fx'),x=cv.getContext('2d'),o=document.createElement('canvas'),S=state({lvl:62});let g;
+ return dt=>{fit(cv,DPR);const w=cv.clientWidth,h=cv.clientHeight,s=w<760,p=s?6:clamp(w/150,7,11),W=ceil(w/p),H=ceil(h/p),z=2;if(o.width!=W*z||o.height!=H*z){o.width=W*z;o.height=H*z;g=o.getContext('2d',{willReadFrequently:true})}
+  const k=(s?w*1.75:max(w*1.22,h*1.7))/90/p*z;g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);const old=CanvasRenderingContext2D.prototype.fillText,os=CanvasRenderingContext2D.prototype.strokeText;CanvasRenderingContext2D.prototype.fillText=CanvasRenderingContext2D.prototype.strokeText=()=>{};put(g,by('Biscuit'),S,k,(s?w*.5:w*.64)/p*z-43*k,(s?h*.6:h*.93)/p*z-24*k,dt);CanvasRenderingContext2D.prototype.fillText=old;CanvasRenderingContext2D.prototype.strokeText=os;
+  const d=g.getImageData(0,0,o.width,o.height).data,A=new Path2D,B=new Path2D;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){let r=0,gg=0,b=0;for(let v=0;v<z;v++)for(let u=0;u<z;u++){const q=((j*z+v)*o.width+i*z+u)*4;r+=d[q];gg+=d[q+1];b+=d[q+2]}r/=1020;gg/=1020;b/=1020;const sat=max(r,gg,b)-min(r,gg,b),dark=1-(r*.3+gg*.59+b*.11);if(dark<.02)continue;
+   let X=(i+.5+(j&1)*.5)*p,Y=(j+.5)*p,R=p*.62*sqrt(min(1,sat>.3?.35+sat*.8:dark*1.12+.02));const q=hypot(X-mx,Y-my),f=max(0,1-q/130);if(f){X+=(X-mx)/max(q,1)*f*f*34;Y+=(Y-my)/max(q,1)*f*f*34;R*=1-f*.35}
+   const P=sat>.3?B:A;P.moveTo(X+R,Y);P.arc(X,Y,R,0,TAU)}
+  x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,w,h);x.fillStyle='#ff6a13';x.fill(B);x.fillStyle='#15131c';x.fill(A)}})();
+
+const run=[board,clouds,bloom,shift,poster],names=['Sign board','Clouds','Bloom','Shapeshifter','Poster'];let cur=clamp((+location.hash.slice(1)||1)-1,0,4);
+const nav=Q('.pick');nav.hidden=/shot/.test(location.search);names.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i+1;b.title=n;b.setAttribute('aria-label',`${i+1}, ${n}`);b.onclick=()=>go(i);nav.append(b)});const tag=document.createElement('span');nav.append(tag);
+function go(i){cur=i;history.replaceState(0,'','#'+(i+1));document.querySelectorAll('.hero').forEach((h,k)=>h.classList.toggle('on',k==i));[...nav.children].forEach((b,k)=>b.setAttribute?.('aria-pressed',k==i));tag.textContent=names[i]+'. Sample count';if(still)for(let k=0;k<60;k++){T+=.03;run[cur](.03)}}
+addEventListener('keydown',e=>{if(e.key>=1&&e.key<=5)go(e.key-1);if(e.key=='ArrowRight')go((cur+1)%5);if(e.key=='ArrowLeft')go((cur+4)%5)});
+let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<30)return;const dt=min(.05,(t-last)/1000);last=t;T+=dt;run[cur](dt)}
+Promise.race([Promise.all(['700 30px "Pixelify Sans"','900 30px "Big Shoulders Display"','400 30px "Jersey 10"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).then(()=>{go(cur);if(!still)requestAnimationFrame(loop)});
+}
+</script></body></html>
