@@ -7,14 +7,16 @@ G.dark=false;G.chg=false;G.lvl=68;let chosen=find('Biscuit'),px=-999,py=-999,T=0
 /* ---- one buddy, k pixels per unit, its scene's corner at x, y ---- */
 const views=[],now=o=>({lvl:G.lvl,chg:!!G.chg,...o}),fresh=g=>({t:5+Math.random()*20,lvl:g.lvl,chg:+g.chg,low:+(!g.chg&&g.lvl<=20),dt:0});
 function put(ctx,v,b,k,x,y,dt){
-  const g=now(v.set),keep=[G.lvl,G.chg];G.dark=dark&&!v.light;if(v.name!=b.name){v.name=b.name;v.S=fresh(g)}
+  const g=now(v.set),keep=[G.lvl,G.chg];const white=v.hot?.()&&b.name=='Dotty';G.dark=white||dark&&!v.light;if(v.name!=b.name){v.name=b.name;v.S=fresh(g)}
   const S=v.S,q=1-Math.exp(-dt*5),low=+(!g.chg&&g.lvl<=20);S.dt=dt;S.t+=dt;S.lvl=lerp(S.lvl,g.lvl,q);S.chg=lerp(S.chg,+g.chg,q);S.low=lerp(S.low,low,q);
   G.lvl=g.lvl;G.chg=g.chg;PU=k;const r=v.cv.getBoundingClientRect();mouse={x:px-(r.left+r.width/2),y:py-(r.top+r.height*.45)};
-  c=ctx;c.save();c.setTransform(k,0,0,k,x,y);b.fn(S);c.restore();[G.lvl,G.chg]=keep;G.dark=false}
+  c=ctx;c.save();c.setTransform(k,0,0,k,x,y);b.fn(S);c.restore();
+  if(white){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-in';c.fillStyle='#fff';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore()} // Dotty is all one ink: white on orange
+  [G.lvl,G.chg]=keep;G.dark=false}
 const size=(v,most=3)=>{const r=Math.min(most,devicePixelRatio||1),w=v.cv.clientWidth,h=v.cv.clientHeight;if(!w)return 0;if(v.cv.width!=round(w*r)||v.cv.height!=round(h*r)){v.cv.width=round(w*r);v.cv.height=round(h*r)}return r};
 const seen=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.cv==e.target);v.on=e.isIntersecting;if(still&&v.on)settle(v)}),{rootMargin:'60px'});
 function add(v){views.push(v);seen.observe(v.cv);return v}
-const plain=(cv,buddy,set)=>add({cv,buddy,set,draw(dt){if(!size(this))return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);put(x,this,this.buddy(),cv.width/90,0,0,dt)}});
+const plain=(cv,buddy,set,hot)=>add({cv,buddy,set,hot,draw(dt){if(!size(this))return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);put(x,this,this.buddy(),cv.width/90,0,0,dt)}});
 
 /* ---- the same buddy as a print: dots of ink that grow with the shade and step aside for the pointer ----
    place(w,h) says how big a unit is and where the middle of the battery (43, 29) goes, and the size of a dot */
@@ -42,10 +44,10 @@ const slot=cv=>{const s=cv.parentElement.querySelector('.slot').getBoundingClien
 const poster=(cv,wide,low)=>(w,h)=>{if(!roomy.matches)return slot(cv);const o=cv.getBoundingClientRect(),box=s=>cv.parentElement.querySelector(s).getBoundingClientRect(),k=w*wide/90;return{k,x:max(w*.65,box('.say').right-o.left+16+27*k),y:max(h*low+5*k,box('h1,h2').bottom-o.top+25*k),p:clamp(k*.5,5,14)}};
 print($('poster'),()=>find('Biscuit'),poster($('poster'),1.22,.93));
 // the chosen one, large, exactly as the app draws it
-add({cv:$('stage'),light:true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=slot(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
+add({cv:$('stage'),light:true,hot:()=>true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=slot(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
 print($('end'),()=>find('Biscuit'),poster($('end'),1.05,.92),{onHot:true,set:{chg:true,lvl:92}});
 for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
-const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b);return[el,b]});
+const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b,undefined,()=>b==chosen);return[el,b]});
 function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pressed',x==b);$('who').textContent=b.name;$('what').textContent=b.desc;refresh()}
 function sync(){$('level').value=G.lvl;$('level').style.setProperty('--v',G.lvl/100);$('levelText').textContent=G.lvl+'%';for(const b of $$('.plug')){b.textContent=G.chg?'Unplug':'Plug in';b.setAttribute('aria-pressed',!!G.chg)}refresh()}
 $('level').oninput=e=>{G.lvl=+e.target.value;sync()};for(const b of $$('.plug'))b.onclick=()=>{G.chg=!G.chg;sync()};choose(chosen);sync();
