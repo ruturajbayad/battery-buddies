@@ -6,7 +6,7 @@ for(const s of (q.get('s')||'320x568,360x640,375x667,390x844,430x932').split(','
 const frames=()=>[...document.querySelectorAll('iframe')];
 function at(sel){for(const f of frames()){const d=f.contentDocument;d.documentElement.style.scrollBehavior='auto';const v=f.contentWindow;v.scrollTo(0,d.querySelector(sel).getBoundingClientRect().top+v.scrollY-(sel=='.hero'?0:56))}}
 // what sticks out sideways, and which texts or buttons sit on each other
-function check(){return frames().map(f=>{const d=f.contentDocument,W=f.width|0,out=[],T=[...d.querySelectorAll('h1,h2,p,.button,.cell,output,li,.tile,figure,.total,.bar a')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')),box=e=>e.getBoundingClientRect(),n=e=>(e.className||e.tagName)+':'+e.textContent.trim().slice(0,16);
+function check(){return frames().map(f=>{const d=f.contentDocument,W=f.width|0,out=[],T=[...d.querySelectorAll('h1,h2,p,.button,.cell,output,li,.tile,figure,.total,.bar a,#theme')].filter(e=>e.getClientRects().length&&!e.closest('[hidden]')),box=e=>e.getBoundingClientRect(),n=e=>(e.className||e.tagName)+':'+e.textContent.trim().slice(0,16);
  if(d.documentElement.scrollWidth>W)out.push('scrolls sideways '+d.documentElement.scrollWidth);
  for(const e of T){const r=box(e);if(r.right>W+1||r.left<-9)out.push('outside '+n(e));if(e.className!='cell'&&e.scrollWidth>e.clientWidth+3&&e.clientWidth)out.push('text cut '+n(e))}
  for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j];if(a.contains(b)||b.contains(a)||a.closest('.bar')||b.closest('.bar'))continue;const p=box(a),r=box(b),x=Math.min(p.right,r.right)-Math.max(p.left,r.left),y=Math.min(p.bottom,r.bottom)-Math.max(p.top,r.top);if(x>2&&y>4)out.push('overlap '+n(a)+' / '+n(b)+' '+Math.round(y))}

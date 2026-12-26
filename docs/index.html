@@ -11,15 +11,17 @@
 <meta property="og:url" content="https://ruturajbayad.github.io/battery-buddies/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
+<script>/* the theme, before anything is drawn: the visitor's choice, or else their system's */
+{let t;try{t=localStorage.getItem('theme')}catch{}t=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t=='dark'?'#15131c':'#ffffff'}</script>
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Instrument+Sans:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=fdd623dd">
+<link rel="stylesheet" href="style.css?v=4c5768ba">
 </head>
 <body>
 <header class="bar">
   <a class="name" href="#top"><img src="icon.png" alt="">Battery Buddies</a>
-  <nav aria-label="Page"><a href="#characters">Characters</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a></nav>
+  <nav aria-label="Page"><a href="#characters">Characters</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a><button id="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5"/></mask><circle class="disc" cx="12" cy="12" r="9" mask="url(#bite)"/><path class="rays" d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></nav>
 </header>
 
 <main id="top">
@@ -36,7 +38,7 @@
 </section>
 
 <section class="stage" id="try">
-  <canvas id="stage" role="img" aria-label="The chosen character, printed in dots"></canvas>
+  <canvas id="stage" role="img" aria-label="The chosen character, as it looks in the app"></canvas>
   <h2>Go on, drain it</h2>
   <div class="who" aria-live="polite"><b id="who"></b><p id="what"></p></div>
   <div class="slot"></div>
@@ -61,7 +63,7 @@
 <section class="install" id="install">
   <div class="window" role="img" aria-label="The install window: drag Battery Buddies onto the Applications folder">
     <div class="lights"><i></i><i></i><i></i><span>Battery Buddies</span></div>
-    <div class="drag"><figure><img src="icon.png" alt="">Battery Buddies</figure><canvas id="arrow"></canvas><figure><svg viewBox="0 0 120 120"><path d="M8 30a8 8 0 0 1 8-8h26l11 11h51a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="#ff6a13"/><path d="M8 46h104" stroke="#15131c" stroke-width="5"/><path d="M60 58 45 86m15-28 15 28M41 78h38" stroke="#15131c" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M8 30a8 8 0 0 1 8-8h26l11 11h51a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="none" stroke="#15131c" stroke-width="5"/></svg>Applications</figure></div>
+    <div class="drag"><figure><img src="icon.png" alt="">Battery Buddies</figure><canvas id="arrow"></canvas><figure><svg viewBox="0 0 120 120"><path d="M8 30a8 8 0 0 1 8-8h26l11 11h51a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="#ff6a13"/><path d="M8 46h104" stroke="currentColor" stroke-width="5"/><path d="M60 58 45 86m15-28 15 28M41 78h38" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M8 30a8 8 0 0 1 8-8h26l11 11h51a8 8 0 0 1 8 8v52a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="none" stroke="currentColor" stroke-width="5"/></svg>Applications</figure></div>
   </div>
   <div class="steps">
     <h2>Drag it over. Done.</h2>
@@ -79,5 +81,5 @@
 </main>
 
 <footer><p>Battery Buddies by <a href="https://github.com/ruturajbayad">Ruturaj</a></p><p><a href="https://github.com/ruturajbayad/battery-buddies/releases">All versions</a> <a href="https://github.com/ruturajbayad/battery-buddies/issues">Report a problem</a></p></footer>
-<script src="buddies.js?v=d6f0a38e"></script><script src="site.js?v=4a8c7e12"></script>
+<script src="buddies.js?v=d6f0a38e"></script><script src="site.js?v=ea9d7363"></script>
 </body></html>

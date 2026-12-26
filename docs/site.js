@@ -2,15 +2,15 @@
 {
 const $=id=>document.getElementById(id),$$=s=>[...document.querySelectorAll(s)],all=CASTS.flatMap(([,,list])=>list.map(([fn,name,desc])=>({fn,name,desc}))),find=n=>all.find(b=>b.name==n);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches,INK='#15131c',HOT='#ff6a13';
-G.dark=false;G.chg=false;G.lvl=68;let chosen=find('Biscuit'),px=-999,py=-999,T=0;
+G.dark=false;G.chg=false;G.lvl=68;let chosen=find('Biscuit'),px=-999,py=-999,T=0,dark=document.documentElement.dataset.theme=='dark';const CREAM='#f7f2ea';
 
 /* ---- one buddy, k pixels per unit, its scene's corner at x, y ---- */
 const views=[],now=o=>({lvl:G.lvl,chg:!!G.chg,...o}),fresh=g=>({t:5+Math.random()*20,lvl:g.lvl,chg:+g.chg,low:+(!g.chg&&g.lvl<=20),dt:0});
 function put(ctx,v,b,k,x,y,dt){
-  const g=now(v.set),keep=[G.lvl,G.chg];if(v.name!=b.name){v.name=b.name;v.S=fresh(g)}
+  const g=now(v.set),keep=[G.lvl,G.chg];G.dark=dark&&!v.light;if(v.name!=b.name){v.name=b.name;v.S=fresh(g)}
   const S=v.S,q=1-Math.exp(-dt*5),low=+(!g.chg&&g.lvl<=20);S.dt=dt;S.t+=dt;S.lvl=lerp(S.lvl,g.lvl,q);S.chg=lerp(S.chg,+g.chg,q);S.low=lerp(S.low,low,q);
   G.lvl=g.lvl;G.chg=g.chg;PU=k;const r=v.cv.getBoundingClientRect();mouse={x:px-(r.left+r.width/2),y:py-(r.top+r.height*.45)};
-  c=ctx;c.save();c.setTransform(k,0,0,k,x,y);b.fn(S);c.restore();[G.lvl,G.chg]=keep}
+  c=ctx;c.save();c.setTransform(k,0,0,k,x,y);b.fn(S);c.restore();[G.lvl,G.chg]=keep;G.dark=false}
 const size=(v,most=3)=>{const r=Math.min(most,devicePixelRatio||1),w=v.cv.clientWidth,h=v.cv.clientHeight;if(!w)return 0;if(v.cv.width!=round(w*r)||v.cv.height!=round(h*r)){v.cv.width=round(w*r);v.cv.height=round(h*r)}return r};
 const seen=new IntersectionObserver(es=>es.forEach(e=>{const v=views.find(v=>v.cv==e.target);v.on=e.isIntersecting;if(still&&v.on)settle(v)}),{rootMargin:'60px'});
 function add(v){views.push(v);seen.observe(v.cv);return v}
@@ -20,15 +20,15 @@ const plain=(cv,buddy,set)=>add({cv,buddy,set,draw(dt){if(!size(this))return;con
    place(w,h) says how big a unit is and where the middle of the battery (43, 29) goes, and the size of a dot */
 const P2=CanvasRenderingContext2D.prototype,noText=f=>{const a=P2.fillText,b=P2.strokeText;P2.fillText=P2.strokeText=()=>{};try{f()}finally{P2.fillText=a;P2.strokeText=b}};
 function print(cv,buddy,place,{set,onHot=false}={}){const o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true}),Z=2;
-  return add({cv,buddy,set,draw(dt){const r=size(this,2);if(!r)return;const w=cv.clientWidth,h=cv.clientHeight,{k,x,y,p}=place(w,h),W=Math.ceil(w/p),H=Math.ceil(h/p);
+  return add({cv,buddy,set,light:onHot,draw(dt){const r=size(this,2);if(!r)return;const w=cv.clientWidth,h=cv.clientHeight,{k,x,y,p}=place(w,h),W=Math.ceil(w/p),H=Math.ceil(h/p);
     if(o.width!=W*Z||o.height!=H*Z){o.width=W*Z;o.height=H*Z}g.clearRect(0,0,o.width,o.height);const u=k/p*Z;noText(()=>put(g,this,this.buddy(),u,x/p*Z-43*u,y/p*Z-29*u,dt));
     const d=g.getImageData(0,0,o.width,o.height).data,A=new Path2D,B=new Path2D,box=cv.getBoundingClientRect(),mx=px-box.left,my=py-box.top;
     for(let j=0;j<H;j++)for(let i=0;i<W;i++){let R=0,Q=0,L=0,a=0;for(let n=0;n<Z;n++)for(let m=0;m<Z;m++){const q=((j*Z+n)*o.width+i*Z+m)*4,e=d[q+3]/255;R+=d[q]*e;Q+=d[q+1]*e;L+=d[q+2]*e;a+=e}
       if(a<.12)continue;a/=4;R/=1020;Q/=1020;L/=1020;const wh=1-a,lum=(R*.3+Q*.59+L*.11)+wh,sat=max(R,Q,L)-min(R,Q,L);let s,alt;
-      if(onHot){const l=(lum-wh)/a;alt=l>.5;s=(alt?.25+(l-.5)*1.7:.35+(.5-l)*1.6)*a}else{alt=sat>.3;s=alt?.35+sat*.8:(1-lum)*1.12+.02;if(!alt&&1-lum<.02)continue}
+      if(onHot){const l=(lum-wh)/a;alt=l>.5;s=(alt?.25+(l-.5)*1.7:.35+(.5-l)*1.6)*a}else if(dark){alt=sat>.3;s=alt?.35+sat*.8:(lum-wh)*.86;if(s<.03)continue}else{alt=sat>.3;s=alt?.35+sat*.8:(1-lum)*1.12+.02;if(!alt&&1-lum<.02)continue}
       let X=(i+.5+(j&1)*.5)*p,Y=(j+.5)*p,D=p*.62*sqrt(clamp(s,0,1));const q=hypot(X-mx,Y-my),f=max(0,1-q/130);if(f){X+=(X-mx)/max(q,1)*f*f*34;Y+=(Y-my)/max(q,1)*f*f*34;D*=1-f*.35}
       const t=alt?B:A;t.moveTo(X+D,Y);t.arc(X,Y,D,0,TAU)}
-    const x2=cv.getContext('2d');x2.setTransform(r,0,0,r,0,0);x2.clearRect(0,0,w,h);x2.fillStyle=onHot?'#fff':HOT;x2.fill(B);x2.fillStyle=INK;x2.fill(A)}})}
+    const x2=cv.getContext('2d');x2.setTransform(r,0,0,r,0,0);x2.clearRect(0,0,w,h);x2.fillStyle=onHot?'#fff':HOT;x2.fill(B);x2.fillStyle=dark&&!onHot?CREAM:INK;x2.fill(A)}})}
 
 const settle=v=>{for(let i=0;i<40;i++)v.draw(.03)},refresh=()=>{if(still)for(const v of views)if(v.on)settle(v)};
 let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<30)return;const dt=Math.min(.06,(t-last)/1000);last=t;T+=dt;for(const v of views)if(v.on)v.draw(dt)}
@@ -41,7 +41,8 @@ const roomy=matchMedia('(min-aspect-ratio: 6/5) and (min-height: 641px)');
 const slot=cv=>{const s=cv.parentElement.querySelector('.slot').getBoundingClientRect(),o=cv.getBoundingClientRect(),k=min(s.width/54,(s.height-16)/39);return{k,x:s.left-o.left+s.width/2-.5*k,y:s.top-o.top+s.height/2+8*k,p:clamp(k*.6,3,10)}};
 const poster=(cv,wide,low)=>(w,h)=>{if(!roomy.matches)return slot(cv);const o=cv.getBoundingClientRect(),box=s=>cv.parentElement.querySelector(s).getBoundingClientRect(),k=w*wide/90;return{k,x:max(w*.65,box('.say').right-o.left+16+27*k),y:max(h*low+5*k,box('h1,h2').bottom-o.top+25*k),p:clamp(k*.5,5,14)}};
 print($('poster'),()=>find('Biscuit'),poster($('poster'),1.22,.93));
-print($('stage'),()=>chosen,()=>slot($('stage')),{onHot:true});
+// the chosen one, large, exactly as the app draws it
+add({cv:$('stage'),light:true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=slot(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
 print($('end'),()=>find('Biscuit'),poster($('end'),1.05,.92),{onHot:true,set:{chg:true,lvl:92}});
 for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
 const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b);return[el,b]});
@@ -49,8 +50,21 @@ function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pres
 function sync(){$('level').value=G.lvl;$('level').style.setProperty('--v',G.lvl/100);$('levelText').textContent=G.lvl+'%';for(const b of $$('.plug')){b.textContent=G.chg?'Unplug':'Plug in';b.setAttribute('aria-pressed',!!G.chg)}refresh()}
 $('level').oninput=e=>{G.lvl=+e.target.value;sync()};for(const b of $$('.plug'))b.onclick=()=>{G.chg=!G.chg;sync()};choose(chosen);sync();
 // the arrow in the install window: dots marching to the folder
-add({cv:$('arrow'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,p=max(6,h/11),n=floor(w/p)-1,m=(h/p-1)/2;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.fillStyle=INK;
+add({cv:$('arrow'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,p=max(6,h/11),n=floor(w/p)-1,m=(h/p-1)/2;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.fillStyle=dark?CREAM:INK;
   for(let i=0;i<n;i++)for(let j=-5;j<=5;j++){const head=n-1-i;if(!(head<6?abs(j)<=head:abs(j)<2))continue;const s=.3+.2*sin(i*.55-T*5);x.beginPath();x.arc((i+1)*p,h/2+j*p,p*clamp(s+(head<6?.12:0),.1,.5),0,TAU);x.fill()}}});
+
+// once the page moves, the header lets go of the edge and floats
+const edge=()=>document.querySelector('.bar').classList.toggle('over',scrollY>20);addEventListener('scroll',edge,{passive:true});edge();
+
+/* ---- light and dark: the new theme spreads from the button as a field of growing dots (the mask is in style.css) ---- */
+const root=document.documentElement,sw=$('theme'),mark=()=>sw.setAttribute('aria-pressed',dark);mark();
+function paint(d){dark=d;root.dataset.theme=d?'dark':'light';document.querySelector('meta[name=theme-color]').content=d?'#15131c':'#ffffff';mark();for(const v of views)if(v.on)v.draw(0);refresh()}
+let busy=false;function theme(d){if(busy||d==dark)return;if(still||!document.startViewTransition||!CSS.supports('mask-composite','intersect'))return paint(d);
+  busy=true;const b=sw.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,far=hypot(max(x,innerWidth-x),max(y,innerHeight-y));root.style.setProperty('--x',x+'px');root.style.setProperty('--y',y+'px');root.classList.add('turning');
+  const t=document.startViewTransition(()=>paint(d));t.ready.then(()=>root.animate({'--r':['-240px',far+'px']},{duration:clamp(far*.75,650,1000),easing:'cubic-bezier(.45,.05,.4,1)',fill:'both',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+  t.finished.finally(()=>{busy=false;root.classList.remove('turning')})}
+sw.onclick=()=>{const d=!dark;try{localStorage.setItem('theme',d?'dark':'light')}catch{}theme(d)};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{let s;try{s=localStorage.getItem('theme')}catch{}if(!s)theme(e.matches)});
 requestAnimationFrame(still?refresh:loop);
 if(/iPhone|iPad|Android/.test(navigator.userAgent))for(const e of $$('.needs'))e.textContent='Free. Open this page on your Mac to install.';
 
