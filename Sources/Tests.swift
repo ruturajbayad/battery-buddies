@@ -70,6 +70,13 @@ func runDrawingTests() -> Never {
         check(!saving || r(.smooth) <= 30, "too fast in Low Power Mode"); check(!(saving && pause) || lively || r(.smooth) == 0, "should pause in Low Power Mode"); check(plugged || r(.balanced) <= 30, "balanced too fast on battery")
     } } } } }
     let u0 = Usage.now(); var sum = 0.0; for i in 0..<3_000_000 { sum += sin(Double(i)) }; let u1 = Usage.now(); check(sum.isFinite && u1.cpu > u0.cpu && u1.joules > u0.joules, "energy meter does not count")
+    // Updates: only newer versions, only from GitHub, and never for copies built at home
+    for (a, b, want) in [("2.1", "2.0", true), ("2.10", "2.9", true), ("3", "2.9.9", true), ("2.0.1", "2.0", true), ("2.0", "2.0", false), ("2.0", "2.0.0", false), ("1.9", "2.0", false), ("", "2.0", false), ("2.x", "2.0", false), ("9-beta", "2.0", false), ("-9", "2.0", false)] { check(Updater.newer(a, than: b) == want, "\(a) newer than \(b)?") }
+    let reply = { (url: String, name: String) in Data("{\"tag_name\":\"v2.5\",\"assets\":[{\"name\":\"\(name)\",\"browser_download_url\":\"\(url)\"}]}".utf8) }
+    check(Updater.parse(reply("https://github.com/x/y.dmg", "y.dmg"))?.version == "2.5", "reads a release")
+    for bad in ["http://github.com/x/y.dmg", "https://github.com.evil.com/y.dmg", "https://evil.com/github.com/y.dmg", "file:///y.dmg", "http://127.0.0.1/y.dmg"] { check(Updater.parse(reply(bad, "y.dmg")) == nil, "accepts \(bad)") }
+    check(Updater.parse(reply("https://github.com/x/y.zip", "y.zip")) == nil && Updater.parse(Data("nope".utf8)) == nil, "accepts something that is not a release")
+    check(!Updater.signed(URL(fileURLWithPath: "/System/Applications/Calculator.app"), team: "4F6X773XJD") && !Updater.signed(URL(fileURLWithPath: "/nowhere.app"), team: "X"), "accepts someone else's app")
     // Lid: right commands, stops when it should, and the safety net works
     check(LidAwake.command(on: true) == "/usr/bin/pmset -a disablesleep 1" && LidAwake.command(on: false) == "/usr/bin/pmset -a disablesleep 0", "lid commands")
     for on in [true, false] { var e: NSDictionary?; check(NSAppleScript(source: LidAwake.setupScript(on: on))?.compileAndReturnError(&e) == true, "lid script does not compile: \(e ?? [:])") }

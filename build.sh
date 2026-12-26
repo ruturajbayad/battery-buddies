@@ -19,13 +19,13 @@ cat > "$APP/Contents/Info.plist" <<P
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleName</key><string>Battery Buddies</string>
-<key>CFBundleIdentifier</key><string>local.batterybuddies.app</string>
+<key>CFBundleIdentifier</key><string>${BUNDLE_ID:-local.batterybuddies.app}</string>
 <key>CFBundleExecutable</key><string>BatteryBuddies</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>2.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>$(cat VERSION)</string>
+<key>CFBundleVersion</key><string>$(cat VERSION)</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>

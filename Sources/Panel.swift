@@ -30,6 +30,7 @@ struct Panel: View {
     @ObservedObject var login = LoginItem()
     @ObservedObject var saver = PowerSaver.shared
     @ObservedObject var lid = LidAwake.shared
+    @ObservedObject var updater = Updater.shared
     @State private var preview = Preview.now
     @State var page = Page.characters
     /// The character under the pointer: shown big at the top before you choose it.
@@ -145,6 +146,13 @@ struct Panel: View {
                 row("Show a big one on the desktop", $model.desktop)
                 row("Open at login", Binding(get: { login.on }, set: { login.set($0) }))
                 if let e = login.error { Text(e).font(.caption).foregroundStyle(.red) }
+                Divider()
+                if Updater.canUpdate == nil { row("Update automatically", $updater.automatic) }
+                HStack {
+                    Text(Updater.canUpdate ?? "Version \(Updater.version). \(updater.status)").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    if Updater.canUpdate == nil { Button("Check now") { updater.check(byHand: true) }.controlSize(.small).disabled(updater.busy) }
+                }
                 Divider()
                 if saver.installed && saver.current {
                     HStack(spacing: 4) {

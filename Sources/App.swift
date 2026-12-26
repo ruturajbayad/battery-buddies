@@ -177,6 +177,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 print(String(format: "%@ %@: %.1f fps, %.1f mW, CPU %.2f%%, %.0f wake-ups/s, bar showing %@", model.buddy, model.pace.rawValue, Double(barView.drawn - n)/s, (b.joules - a.joules)/s*1000, (b.cpu - a.cpu)/s*100, (b.wakes - a.wakes)/s, barShown && item.button!.window!.occlusionState.contains(.visible) ? "yes" : "no")); exit(0)
             }
         } }
+        Updater.shared.occupied = { [weak self] in self?.popover.isShown ?? false }
+        if resume || Updater.testFeed != nil || !CommandLine.arguments.contains(where: { $0.hasPrefix("--") }) { Updater.shared.start() }
         // The very first time, open the panel: otherwise nothing seems to happen, as the app only lives in the menu bar.
         let d = UserDefaults.standard
         if CommandLine.arguments.count == 1, d.object(forKey: "character") == nil, !d.bool(forKey: "welcomed") {
