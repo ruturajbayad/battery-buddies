@@ -1,0 +1,17 @@
+<body style="margin:0;background:transparent"><canvas id=o width=1024 height=1024 style="width:1024px"></canvas><script src="../Battery%20Buddies.app/Contents/Resources/buddies.js"></script><script>
+// The app icon: Biscuit asleep on a full battery. Drawn with the app's own character code.
+const o=document.getElementById('o'),x=o.getContext('2d');PU=8;c=x;
+// rounded square on Apple's grid: 824 of 1024, with a soft shadow
+const R=new Path2D();R.roundRect(100,100,824,824,185);
+x.save();x.shadowColor='rgba(0,0,0,.32)';x.shadowBlur=24;x.shadowOffsetY=12;x.fillStyle='#2b2950';x.fill(R);x.restore();
+x.save();x.clip(R);
+// night sky built from dots that grow towards the bottom
+x.fillStyle='#2a2850';x.fillRect(0,0,1024,1024);
+for(let j=0;j<44;j++)for(let i=0;i<44;i++){const X=100+i*19.2,Y=100+j*19.2,v=Math.max(0,(Y-330)/600),r=9.8*Math.min(1,v*1.02);if(r>.6){x.fillStyle='#4a49a0';x.beginPath();x.arc(X,Y,r,0,7);x.fill()}}
+G.dark=true;G.lvl=100;const S={t:3,lvl:100,chg:0,low:0,dt:.03};
+const plain=battery;battery=(S,a,o)=>plain(S,'#4fd58c',o); // green, so the orange tail stands out
+x.fillText=()=>{};x.strokeText=()=>{};
+x.save();x.beginPath();x.rect(0,0,0,0);x.clip();for(let k=0;k<60;k++){S.t+=.03;nap(S)}x.restore();S.dt=0;
+x.setTransform(15.2,0,0,15.2,512-43.6*15.2,540-25*15.2);nap(S);
+x.restore();
+</script>

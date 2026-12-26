@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}html,body{width:1080px;height:1350px;overflow:hidden;background:#555}
+body{font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+.bg{position:absolute;inset:-220px;background-size:cover;filter:blur(64px) saturate(.8) brightness(.76)}
+.gr{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:overlay;opacity:.5}
+.mid{position:absolute;left:0;right:0;top:240px}
+.fade{position:absolute;inset:55% 0 0;background:linear-gradient(#0a121c00,#0a121c70)}
+.cap{z-index:1;position:absolute;left:0;right:0;bottom:142px;text-align:center;font:500 31px/1.42 ui-monospace,"SF Mono",Menlo,monospace;text-shadow:0 1px 3px #0005,0 0 24px #0008}
+.cap b{display:block;font:650 50px/1.1 -apple-system,"SF Pro Display",system-ui;letter-spacing:-.022em;margin-bottom:18px}
+canvas,svg{display:block}.mid svg{filter:drop-shadow(0 0 9px #ffffff90)}.mid canvas{filter:drop-shadow(0 18px 46px #0005)}
+</style></head><body><div class="bg"></div><div class="fade"></div>
+<svg class="gr"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="3" seed="4"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="2.1" intercept="-.55"/><feFuncG type="linear" slope="2.1" intercept="-.55"/><feFuncB type="linear" slope="2.1" intercept="-.55"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+<div class="mid"></div><div class="cap"></div>
+<script src="buddies.js"></script><script>
+const s=+new URLSearchParams(location.search).get('s')||1;{const b=document.querySelector('.bg').style;b.backgroundImage=`url(bg-${s==5?6:s}.webp)`;b.backgroundPosition=[,'70% 0','60% 50%','70% 50%','8% 50%','60% 50%'][s];b.filter=`blur(24px) saturate(${[,.9,.95,.85,1.05,.95][s]}) brightness(${[,.68,.64,.74,.64,.9][s]})`}
+const ALL=Object.fromEntries(CASTS.flatMap(g=>g[2]).map(a=>[a[1],a[0]]));G.dark=true;
+// one real frame from the app's own drawing code. box: which part of the 90x66 scene to show
+function pic(name,w,{lvl=68,chg=0,low=0,t=5,box}={}){const k=w/box[2],r=2,e=document.createElement('canvas');e.width=w*r;e.height=box[3]*k*r;e.style.width=w+'px';e.style.height=box[3]*k+'px';
+ const S={t,lvl,chg,low,dt:0};G.lvl=lvl;G.chg=!!chg;PU=8;c=e.getContext('2d');for(let i=0;i<90;i++){S.dt=1/30;S.t+=S.dt;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.width,e.height);c.setTransform(k*r,0,0,k*r,-box[0]*k*r,-box[1]*k*r);c.globalAlpha=1;ALL[name](S)}return e}
+// the cover: a cat strolling along a battery, in dots
+const CAT=['..#.....................','.#...............#...#..','.#...............##.##..','.#...............#####..','.##.............#######.','..##............#.###.#.','...##...........#######.','....###################.','....#################...','....################....','....################....','....####.....#######....','....###........####.....','...##.##.......##.##....','...##..##.....##...##...','..##...##.....##....##..'];
+function dots(){const P=[],w=38,h=18,put=(x,y)=>P.push([x+24.5,y+20.5]);CAT.forEach((r,j)=>[...r].forEach((q,i)=>q=='#'&&put(i+7,j-17)));
+ for(let x=0;x<w;x++)for(let y=0;y<h;y++){const dx=Math.min(x,w-1-x),dy=Math.min(y,h-1-y);if(dx+dy<2)continue;if(dx==0||dy==0||dx==1&&dy==1)put(x,y);else if(dx>=2&&dy>=2&&x<25&&!(dx==2&&dy==2))put(x,y)}
+ for(let y=6;y<12;y++)put(w+1.5,y);return `<svg width="1080" height="990" viewBox="8.5 0 72 66">`+P.map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".41" fill="#fff"/>`).join('')+'</svg>'}
+const M=document.querySelector('.mid'),C=document.querySelector('.cap');
+if(s==1){M.innerHTML=dots();C.innerHTML='Your Mac battery,<br>but alive'}
+const V={2:['Sakura',{lvl:82,box:[8.5,0,72,66]},'A cherry tree that grows fuller<br>as your battery charges'],3:['Glyph',{lvl:74,box:[8.5,0,72,66]},'Light under a sheet of symbols,<br>flowing up to your charge'],4:['Ember',{lvl:78,box:[8.5,0,72,66]},'A pixel fire that burns<br>as high as your charge'],5:['Glimmer',{lvl:90,box:[8.5,0,72,66]},'Fireflies drifting out of a jar<br>on a quiet summer night']}[s];
+if(V){M.append(pic(V[0],1080,V[1]));C.innerHTML=`<b>${V[0]}</b>${V[2]}`}
+</script></body></html>

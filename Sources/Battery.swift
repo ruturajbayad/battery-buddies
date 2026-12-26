@@ -1,0 +1,87 @@
+import AppKit
+import IOKit.ps
+
+enum Mood { case calm, happy, worried }
+
+struct BatteryState: Equatable {
+    var level = 100          // 0...100
+    var plugged = false
+    var charging = false
+    var minutes: Int? = nil  // to empty, or to full while charging
+    var present = true
+
+    var mood: Mood {
+        if charging { return .happy }
+        if level <= 20 && !plugged { return .worried }
+        return .calm
+    }
+    var statusLine: String {
+        if !present { return "No battery found – running on power" }
+        let time = minutes.map { "\($0 / 60)h \($0 % 60)m" }
+        if charging { return time.map { "Charging · \($0) until full" } ?? "Charging" }
+        if plugged { return level >= 100 ? "Fully charged" : "Plugged in, not charging" }
+        return time.map { "\($0) left" } ?? "On battery"
+    }
+
+    static func read() -> BatteryState {
+        var s = BatteryState()
+        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else {
+            s.present = false; s.plugged = true; return s
+        }
+        for src in list {
+            guard let d = IOPSGetPowerSourceDescription(blob, src)?.takeUnretainedValue() as? [String: Any],
+                  d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
+            let cur = d[kIOPSCurrentCapacityKey] as? Int ?? 0
+            let top = max(1, d[kIOPSMaxCapacityKey] as? Int ?? 100)
+            s.level = min(100, max(0, cur * 100 / top))
+            s.plugged = d[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
+            s.charging = d[kIOPSIsChargingKey] as? Bool ?? false
+            let m = d[s.charging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int ?? -1
+            s.minutes = m > 0 ? m : nil
+            return s
+        }
+        s.present = false; s.plugged = true
+        return s
+    }
+}
+
+/// Shared app state: battery, chosen character and preferences.
+/// Which version of the menu bar character to draw.
+enum Look: String, CaseIterable {
+    case auto = "Auto", light = "Light", dark = "Dark"
+    /// Auto follows the Mac's light or dark mode. In full screen the bar has its own colour (usually black), so it follows the bar.
+    func isDark(mac: Bool, bar: Bool, fullScreen: Bool) -> Bool {
+        switch self { case .auto: return fullScreen ? bar : mac; case .light: return false; case .dark: return true }
+    }
+}
+
+final class Model: ObservableObject {
+    static let shared = Model()
+    // tests never save over real settings
+    private let d = CommandLine.arguments.contains("--livetest") ? UserDefaults(suiteName: "local.batterybuddies.test")! : .standard
+    @Published var battery = BatteryState.read()
+    @Published var buddy: String { didSet { d.set(buddy, forKey: "character") } }
+    @Published var desktop: Bool { didSet { d.set(desktop, forKey: "desktop") } }
+    @Published var look: Look { didSet { d.set(look.rawValue, forKey: "look") } }
+    @Published var pace: Pace { didSet { d.set(pace.rawValue, forKey: "pace") } }
+    @Published var pauseLow: Bool { didSet { d.set(pauseLow, forKey: "pauseInLowPower") } }
+
+    private init() {
+        let saved = d.string(forKey: "character") ?? ""
+        buddy = Stage.shared.buddies.contains { $0.name == saved } ? saved : "Biscuit"
+        desktop = d.bool(forKey: "desktop")
+        look = Look(rawValue: d.string(forKey: "look") ?? "") ?? .auto
+        pace = CommandLine.arguments.contains("--livetest") ? .smooth : Pace(rawValue: d.string(forKey: "pace") ?? "") ?? .balanced
+        pauseLow = d.bool(forKey: "pauseInLowPower")
+    }
+    func watchBattery() {
+        let src = IOPSNotificationCreateRunLoopSource({ _ in
+            DispatchQueue.main.async {
+                let s = BatteryState.read()
+                if s != Model.shared.battery { Model.shared.battery = s }
+            }
+        }, nil).takeRetainedValue()
+        CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
+    }
+}

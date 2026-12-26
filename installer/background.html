@@ -1,0 +1,39 @@
+<body style="margin:0"><canvas id=o width=1320 height=840 style="width:660px"></canvas><script src="../Battery%20Buddies.app/Contents/Resources/buddies.js"></script><script>{ // own scope: the app's code uses some of the same names
+// The DMG window: a dithered pixel sunset, a pixel arrow across the sun towards Applications, and the buddies watching from the hill.
+// Finder writes the file names in black over a picture, so the sky behind them (y 275-300) stays light.
+const o=document.getElementById('o'),x=o.getContext('2d'),P=2,GW=330,GH=210;x.scale(2,2);
+const BAY=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map(v=>(v+.5)/64);
+const px=(i,j,f,w=1,h=1)=>{x.fillStyle=f;x.fillRect(i*P,j*P,w*P,h*P)};
+const pick=(pal,v,i,j)=>{v=Math.max(0,Math.min(pal.length-1.001,v));const k=Math.floor(v);return pal[k+(v-k>BAY[(j%8)*8+i%8]?1:0)]};
+const rnd=n=>{const s=Math.sin(n*127.1)*43758.5;return s-Math.floor(s)};
+const SKY=['#1d1a45','#2f2768','#53358a','#8a4598','#c95b93','#f0838a','#ffab8c','#ffcfa0'],SUN=['#fff6cf','#ffe9a3','#ffd27d','#ffb56b'];
+const cx=165,cy=106,R=53;
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){
+ const d=Math.hypot(i-cx,j-cy),glow=Math.max(0,1-(d-R)/70)*1.3;
+ px(i,j,d<R?pick(SUN,(j-cy+R)/(2*R)*3.4,i,j):pick(SKY,Math.pow(j/140,.9)*7+glow*(j/110),i,j));
+}
+// stars, fewer near the sun
+for(let n=0;n<70;n++){const i=Math.floor(rnd(n)*GW),j=Math.floor(rnd(n+99)*50);if(Math.hypot(i-cx,j-cy)<R+14||Math.abs(i-cx)<118&&j>10&&j<40)continue;const b=n%9==0;px(i,j,b?'#fff':n%2?'#c9b8f5':'#8f7fd0');if(b){for(const[a,e]of[[-1,0],[1,0],[0,-1],[0,1]])px(i+a,j+e,'#a893e6')}}
+// long flat clouds
+const cloud=(X,Y,w,a,b)=>{for(let r=0;r<4;r++){const l=w*[.42,.75,1,.6][r],s=X+[w*.26,w*.1,0,w*.22][r];for(let i=0;i<l;i++)if(i>2&&i<l-3||BAY[((Y+r)%8)*8+Math.floor(s+i)%8]>.5)px(Math.floor(s+i),Y+r,r<2?a:b)}};
+cloud(8,58,44,'#e97fa6','#b9559a');cloud(276,52,48,'#e97fa6','#b9559a');cloud(98,72,34,'#ffd9b0','#f79a8c');cloud(196,84,42,'#ffd9b0','#f79a8c');
+// hills: each nearer one darker, edges lit by the sun
+const hill=(base,amp,f,ph,pal,lit)=>{for(let i=0;i<GW;i++){const y=Math.round(base+Math.sin(i*f+ph)*amp+Math.sin(i*f*2.7+ph*2)*amp*.35);for(let j=y;j<GH;j++)px(i,j,j==y?lit:pick(pal,(j-y)/16,i,j))}};
+hill(161,6,.035,1,['#b2568f','#8a4590','#6b3c8a'],'#ffb79a');
+hill(172,5,.05,4,['#5b3786','#472d74','#3a2768'],'#c4639a');
+for(let i=0;i<GW;i++)for(let j=196;j<GH;j++)px(i,j,pick(['#2c4a4a','#213a45','#1a2a3e'],(j-196)/5,i,j));
+for(let i=0;i<GW;i++){const h=1+Math.floor(rnd(i*3.3)*3);px(i,196-h,i%3?'#3c6b55':'#5b9a63',1,h)}
+// words
+x.textAlign='center';x.fillStyle='#fff';x.font='800 25px ui-rounded,-apple-system,system-ui';x.fillText('Drag Battery Buddies to Applications',330,48);
+x.font='600 13px ui-rounded,-apple-system,system-ui';x.fillStyle='#e9defc';x.fillText('Then open it and look up at your menu bar',330,72);
+// a chunky pixel arrow across the sun, breaking up into dither at its tail
+const AX=132,AY=103;for(let j=-15;j<=15;j++)for(let i=0;i<66;i++){
+ const u=Math.floor(i/3),v=Math.floor((j+1.5)/3),head=u>=13&&Math.abs(v)<=5-(u-13)&&u<19,body=u<13&&Math.abs(v)<=1;
+ if(!(head||body))continue;const k=body?Math.min(1,.12+u/9):1;if(k>BAY[((v+8)%8)*8+u%8])px(AX+i,AY+j,'#43256f')}
+// the buddies, drawn by the app's own code
+c=x;G.dark=true;const Z=1.16;PU=Z*2;
+[['Sakura',82],['Ember',61],['Disco',100],['Cinder',74],['Trio',90],['Sunny',88]].forEach(([n,lvl],i)=>{
+ const f=CASTS.flatMap(g=>g[2]).find(b=>b[1]==n)[0],S={t:3,lvl,chg:0,low:0,dt:.03};G.lvl=lvl;
+ x.save();x.beginPath();x.rect(0,0,0,0);x.clip();for(let k=0;k<70;k++){S.t+=.03;f(S)}x.restore();
+ S.dt=0;x.save();x.translate(58+i*108.5-43*Z,393-38.6*Z);x.scale(Z,Z);f(S);x.restore()});
+}</script>

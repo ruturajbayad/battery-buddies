@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}html,body{width:1080px;height:1350px;overflow:hidden}
+canvas{position:absolute;display:block}#f{inset:0;width:1080px;height:1350px;image-rendering:pixelated}
+.cap{position:absolute;font:500 33px/1.36 -apple-system,"SF Pro Display",system-ui;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+.mark{position:absolute;display:flex;gap:16px;align-items:center;font:650 34px -apple-system,"SF Pro Display",system-ui;letter-spacing:-.02em;-webkit-font-smoothing:antialiased}
+</style></head><body><canvas id="f"></canvas><script src="buddies.js"></script><script>
+const s=+new URLSearchParams(location.search).get('s')||1,ALL=Object.fromEntries(CASTS.flatMap(g=>g[2]).map(a=>[a[1],a[0]]));G.dark=true;
+function pic(name,w,{lvl=68,chg=0,low=0,t=5,box}={}){const k=w/box[2],r=2,e=document.createElement('canvas');e.width=w*r;e.height=box[3]*k*r;e.style.width=w+'px';e.style.height=box[3]*k+'px';
+ const S={t,lvl,chg,low,dt:0};G.lvl=lvl;G.chg=!!chg;PU=8;c=e.getContext('2d');for(let i=0;i<90;i++){S.dt=1/30;S.t+=S.dt;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,e.width,e.height);c.setTransform(k*r,0,0,k*r,-box[0]*k*r,-box[1]*k*r);c.globalAlpha=1;ALL[name](S)}return e}
+// base colour, dot colour, background picture, words [text,x,y,size], battery, its place, caption
+const D={1:['#2536e8','#ffc3dc',5,[['Battery',64,64,230],['Buddies',64,1040,230]],['Pop',{t:3,box:[8.5,0,72,66]},1080,0,345],'52 animated batteries<br>for your Mac menu bar',[72,1266]],
+ 2:['#0d5a48','#ffb0cf',2,[['Sakura',64,64,250]],['Sakura',{lvl:82,box:[8.5,0,72,66]},1080,0,345],'A cherry tree that grows fuller<br>as your battery charges'],
+ 3:['#3a1fc4','#7cf1ff',3,[['Glyph',64,64,250]],['Glyph',{lvl:74,box:[8.5,0,72,66]},1080,0,345],'Light under a sheet of symbols,<br>flowing up to your charge'],
+ 4:['#861a2b','#ffb866',4,[['Ember',64,64,250]],['Ember',{lvl:78,box:[8.5,0,72,66]},1080,0,345],'A pixel fire that burns<br>as high as your charge']}[s];
+const im=new Image();im.onload=()=>{const q=5,w=216,h=270,a=document.createElement('canvas');a.width=w;a.height=h;const x=a.getContext('2d');x.filter='blur(13px)';const k=Math.max((w+90)/im.width,(h+90)/im.height);x.drawImage(im,(w-im.width*k)*[0,0,.6,.6,.5,.4][D[2]],(h-im.height*k)/2,im.width*k,im.height*k);
+ const p=x.getImageData(0,0,w,h).data,L=[];let lo=1,hi=0;for(let i=0;i<w*h;i++){const v=(p[i*4]*.5+p[i*4+1]*.3+p[i*4+2]*.2)/255;L.push(v);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ const B=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+ // keep words and captions clear: the pattern fades out around them
+ const wide=(t,z)=>{x.font=`italic 700 ${z}px Georgia`;return x.measureText(t).width},boxes=D[3].map(([t,X,Y,z])=>[X-10,Y+10,wide(t,z)+30,z*.95]).concat(s==1?[[60,318,420,110]]:[[60,1150,960,150]]),clear=(X,Y)=>boxes.reduce((m,[a,b,c1,d])=>{const u=Math.max(a-X,0,X-a-c1),v=Math.max(b-Y,0,Y-b-d);return Math.min(m,Math.hypot(u,v)/110)},1);
+ const f=document.getElementById('f');f.width=1080;f.height=1350;const y=f.getContext('2d');y.fillStyle=D[0];y.fillRect(0,0,1080,1350);y.fillStyle=D[1];
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const v=(L[j*w+i]-lo)/(hi-lo),g=.5-.5*Math.cos(v*Math.PI*4.6+.4+i*.006),e=Math.pow(g,1.35)*clear(i*q,j*q);if(e>(B[(j&7)*8+(i&7)]+.5)/64*.98+.02)y.fillRect(i*q+.5,j*q+.5,4,4)}
+ // big words, cut into squares
+ for(const[t,X,Y,z]of D[3]){const u=9,o=document.createElement('canvas');o.width=130;o.height=44;const g=o.getContext('2d');g.font=`italic 700 ${z/u}px Georgia`;g.textBaseline='alphabetic';g.fillText(t,2,z/u*.86);const m=g.getImageData(0,0,130,44).data;for(let j=0;j<44;j++)for(let i=0;i<130;i++)if(m[(j*130+i)*4+3]>118)y.fillRect(X+i*u,Y+j*u,u,u)}
+ BAR=s==1;const e=pic(D[4][0],D[4][2],D[4][1]);e.style.left=D[4][3]+'px';e.style.top=D[4][4]+'px';document.body.append(e);
+ const d=document.createElement('div');d.className='cap';d.style.cssText=`left:72px;bottom:72px;color:${D[1]}`;d.innerHTML=D[5];
+ if(s==1)d.style.cssText=`left:72px;top:330px;color:${D[1]}`;document.body.append(d);
+ if(s>1)document.body.insertAdjacentHTML('beforeend',`<div class="mark" style="right:72px;bottom:80px;color:${D[1]}"><svg width="54" height="30" viewBox="0 0 66 36"><rect x="2.5" y="2.5" width="53" height="31" rx="9.5" fill="none" stroke="currentColor" stroke-width="5"/><rect x="60" y="11" width="5.5" height="14" rx="2.7" fill="currentColor"/><circle cx="21" cy="17" r="3.6" fill="currentColor"/><circle cx="37" cy="17" r="3.6" fill="currentColor"/></svg>Battery Buddies</div>`)};im.src=`bg-${D[2]}.webp`;
+</script></body></html>
