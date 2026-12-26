@@ -74,6 +74,8 @@ func runDrawingTests() -> Never {
     for (a, b, want) in [("2.1", "2.0", true), ("2.10", "2.9", true), ("3", "2.9.9", true), ("2.0.1", "2.0", true), ("2.0", "2.0", false), ("2.0", "2.0.0", false), ("1.9", "2.0", false), ("", "2.0", false), ("2.x", "2.0", false), ("9-beta", "2.0", false), ("-9", "2.0", false)] { check(Updater.newer(a, than: b) == want, "\(a) newer than \(b)?") }
     let reply = { (url: String, name: String) in Data("{\"tag_name\":\"v2.5\",\"assets\":[{\"name\":\"\(name)\",\"browser_download_url\":\"\(url)\"}]}".utf8) }
     check(Updater.parse(reply("https://github.com/x/y.dmg", "y.dmg"))?.version == "2.5", "reads a release")
+    let both = { (a: String, b: String) in Data("{\"tag_name\":\"v3\",\"assets\":[\(["\(a)", "\(b)"].map { "{\"name\":\"\($0)\",\"browser_download_url\":\"https://github.com/\($0)\"}" }.joined(separator: ","))]}".utf8) }
+    check(Updater.parse(both("Battery.Buddies.dmg", "update.dmg"))?.dmg.lastPathComponent == "update.dmg" && Updater.parse(both("update.dmg", "Battery.Buddies.dmg"))?.dmg.lastPathComponent == "update.dmg", "updates would count as downloads")
     for bad in ["http://github.com/x/y.dmg", "https://github.com.evil.com/y.dmg", "https://evil.com/github.com/y.dmg", "file:///y.dmg", "http://127.0.0.1/y.dmg"] { check(Updater.parse(reply(bad, "y.dmg")) == nil, "accepts \(bad)") }
     check(Updater.parse(reply("https://github.com/x/y.zip", "y.zip")) == nil && Updater.parse(Data("nope".utf8)) == nil, "accepts something that is not a release")
     check(!Updater.signed(URL(fileURLWithPath: "/System/Applications/Calculator.app"), team: "4F6X773XJD") && !Updater.signed(URL(fileURLWithPath: "/nowhere.app"), team: "X"), "accepts someone else's app")

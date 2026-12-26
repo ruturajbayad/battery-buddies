@@ -39,7 +39,8 @@ final class Updater: ObservableObject {
     }
     static func parse(_ json: Data) -> (version: String, dmg: URL)? {
         guard let o = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any], let tag = o["tag_name"] as? String, let files = o["assets"] as? [[String: Any]] else { return nil }
-        for f in files { if let n = f["name"] as? String, n.hasSuffix(".dmg"), let s = f["browser_download_url"] as? String, let u = URL(string: s), trusted(u) { return (tag.hasPrefix("v") ? String(tag.dropFirst()) : tag, u) } }
+        // "update.dmg" is the same file under another name, so automatic updates don't count as new downloads on the website
+        for f in files.sorted(by: { a, _ in a["name"] as? String == "update.dmg" }) { if let n = f["name"] as? String, n.hasSuffix(".dmg"), let s = f["browser_download_url"] as? String, let u = URL(string: s), trusted(u) { return (tag.hasPrefix("v") ? String(tag.dropFirst()) : tag, u) } }
         return nil
     }
     static func trusted(_ u: URL) -> Bool { u.scheme == "https" && u.host == "github.com" || u.scheme == "http" && u.host == "127.0.0.1" && testFeed != nil }

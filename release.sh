@@ -50,6 +50,7 @@ codesign --force --timestamp --sign "$ID" "$DMG"
 echo "Done: $DMG is ready to share. Apple approved the app inside."
 if [[ "$1" = publish ]]; then
   git push -q origin HEAD
-  gh release create "v$V" "$DMG" --target "$(git rev-parse HEAD)" --title "Battery Buddies $V" --generate-notes
+  cp "$DMG" "$T/update.dmg" # the app updates itself from this copy, so "Battery.Buddies.dmg" only counts people
+  gh release create "v$V" "$T/update.dmg" "$DMG" --target "$(git rev-parse HEAD)" --title "Battery Buddies $V" --generate-notes
   echo "Published $V. Copies of the app will update themselves within a day."
 fi

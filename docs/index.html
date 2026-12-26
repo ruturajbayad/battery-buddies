@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battery Buddies: tiny characters for your Mac's battery</title>
+<meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar. Free for macOS 13 or later.">
+<meta property="og:title" content="Battery Buddies">
+<meta property="og:description" content="56 tiny animated characters that live on your Mac's battery.">
+<meta property="og:image" content="https://ruturajbayad.github.io/battery-buddies/og.png">
+<meta property="og:url" content="https://ruturajbayad.github.io/battery-buddies/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d1a45">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="name" href="#top">Battery Buddies</a>
+  <nav aria-label="Page"><a href="#characters">Characters</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a></nav>
+  <div class="tray"><canvas id="live" role="img" aria-label="The chosen character, live in a menu bar"></canvas><time id="clock"></time></div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="words">
+    <h1>Someone lives on your battery</h1>
+    <p>56 tiny animated characters for your Mac’s menu bar. They run when you plug in and nap when you’re low.</p>
+  </div>
+  <canvas id="big" role="img" aria-label="The chosen character, shown large"></canvas>
+  <div class="get">
+    <a class="button" id="download" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a>
+    <p class="fine"><span id="needs">Free. macOS 13 or later.</span><span id="count" hidden></span></p>
+  </div>
+  <div class="hill" aria-label="More characters"></div>
+</section>
+
+<section class="try" id="characters">
+  <div class="head">
+    <h2>Pick one and try it</h2>
+    <p>Click a character and it moves into the menu bar at the top of this page. Drag the slider to see how it feels about your battery.</p>
+  </div>
+  <div class="controls">
+    <label for="level">Battery <output id="levelText" for="level"></output></label>
+    <input id="level" type="range" min="1" max="100">
+    <button id="plug" type="button" aria-pressed="false">Plug in</button>
+    <p aria-live="polite"><b id="who"></b> <span id="what"></span></p>
+  </div>
+  <div id="grid"></div>
+</section>
+
+<section class="facts">
+  <div><h2>It’s a real battery icon</h2><p>Shows your charge, your charger and when you’re running low. Hide Apple’s icon and let your buddy take over.</p></div>
+  <div><h2>Easy on the battery it lives on</h2><p>It draws less when you’re unplugged and stops when you walk away. Want it still? Choose Lowest and it only moves when your pointer comes near.</p></div>
+  <div><h2>Two switches worth having</h2><p>Turn on Low Power Mode in one click, or keep your Mac working with the lid closed. That one stops itself under 15% or if your Mac gets hot.</p></div>
+</section>
+
+<section class="install" id="install">
+  <img src="window.jpg" width="1320" height="904" alt="The install window: drag Battery Buddies to Applications" loading="lazy">
+  <div>
+    <h2>Installed in three moves</h2>
+    <ol>
+      <li>Open the file you downloaded.</li>
+      <li>Drag Battery Buddies to Applications.</li>
+      <li>Open it and look up at your menu bar.</li>
+    </ol>
+    <p>Apple has checked the app, so it opens like any other. New versions install themselves.</p>
+    <a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a>
+  </div>
+</section>
+</main>
+
+<footer><p>Battery Buddies by <a href="https://github.com/ruturajbayad">Ruturaj</a></p><p><a href="https://github.com/ruturajbayad/battery-buddies/releases">All versions</a> <a href="https://github.com/ruturajbayad/battery-buddies/issues">Report a problem</a></p></footer>
+<script src="buddies.js"></script><script src="site.js"></script>
+</body></html>

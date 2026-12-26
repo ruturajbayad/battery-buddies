@@ -5,7 +5,7 @@
 
 ## Install
 
-1. Download **Battery Buddies.dmg** from [Releases](../../releases/latest).
+1. Download it from the [website](https://ruturajbayad.github.io/battery-buddies/) or from [Releases](../../releases/latest).
 2. Drag the app to Applications and open it.
 3. Look up at your menu bar and pick a character.
 
@@ -46,4 +46,5 @@ The two switches ask for your Mac password the first time. That adds a rule in `
 | `Sources/` | The Mac app, in Swift. |
 | `js/` | Runs the characters inside the app. |
 | `installer/` | App icon and DMG window. |
+| `docs/` | The website. Run `./site.sh` after changing a character. |
 | `social/` | Images for posts. |
