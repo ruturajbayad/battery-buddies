@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Battery Buddies: tiny characters for your Mac's battery</title>
-<meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar, and a notch with eyes that tells you how long you’ll last. Free for macOS 13 or later.">
+<meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar, and a notch with eyes that tells you how long you’ll last. Slide the trackpad’s edge for volume and brightness, and switch the keys off to clean them. Free for macOS 13 or later.">
 <meta property="og:title" content="There’s a cat on my battery">
 <meta property="og:description" content="56 tiny animated characters for your Mac's menu bar, and a notch with eyes. Free.">
 <meta property="og:image" content="https://ruturajbayad.github.io/battery-buddies/og.png">
@@ -16,12 +16,12 @@
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Instrument+Sans:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=76978009">
+<link rel="stylesheet" href="style.css?v=24e28661">
 </head>
 <body>
 <header class="bar">
-  <a class="name" href="#top"><img src="icon.png" alt="">Battery Buddies</a>
-  <nav aria-label="Page"><a href="#characters">Characters</a><a class="more" href="#notch">Notch</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a><button id="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5"/></mask><circle class="disc" cx="12" cy="12" r="9" mask="url(#bite)"/><path class="rays" d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></nav>
+  <a class="name" href="#top" aria-label="Battery Buddies, back to the top"><img src="icon.png" alt=""></a>
+  <nav aria-label="Page"><a href="#characters">Characters</a><a class="more" href="#notch">Notch</a><a class="more" href="#hands">Trackpad</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a><button id="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5"/></mask><circle class="disc" cx="12" cy="12" r="9" mask="url(#bite)"/><path class="rays" d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></nav>
 </header>
 
 <main id="top">
@@ -68,6 +68,29 @@
   <p class="fine">For MacBooks with a notch. You can turn it off in Settings.</p>
 </section>
 
+<section class="hands" id="hands">
+  <article>
+    <h2>Slide for sound and light</h2>
+    <div id="pad"><div class="edge" id="bright" role="slider" tabindex="0" aria-label="Brightness" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></div>
+      <div class="middle"><canvas id="singer" aria-hidden="true"></canvas><output id="said" aria-hidden="true">Slide an edge</output></div>
+      <div class="edge" id="sound" role="slider" tabindex="0" aria-label="Volume" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9v6h4l6 5V4L7 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13"/></svg></div></div>
+    <p>One finger on your trackpad. Right edge for volume, left edge for brightness. You feel small ticks as you slide, and the pointer stays where it is.</p>
+    <p class="fine">Switch it on in Settings.</p>
+  </article>
+  <article>
+    <h2>Wipe the keys, type nothing</h2>
+    <div id="keys"><canvas id="board" role="img" aria-label="A dusty keyboard being wiped clean"></canvas><output id="wiped" aria-hidden="true"></output></div>
+    <p>Your keyboard switches off for a minute while you clean it, then comes back by itself. Click to stop early, or hold Esc for 3 seconds.</p>
+    <p class="fine">Asks for Accessibility access the first time. It never runs while your Mac is locked or a password box is open, so you can’t get shut out.</p>
+  </article>
+  <ul class="extras">
+    <li><b>Screen stays on</b> For reading or presenting, one click in the notch.</li>
+    <li><b>Battery Saver</b> Your Mac’s Low Power Mode without opening System Settings.</li>
+    <li><b>Find the hungry app</b> See what’s eating your battery and quit it there.</li>
+    <li><b>Big on your desktop</b> Put a large buddy on your wallpaper.</li>
+  </ul>
+</section>
+
 <section class="facts">
   <article><h2>It does the actual job</h2><p>Your charge, the time you have left and a warning when you’re low, all in one icon. Hide Apple’s battery and let your buddy take over.</p><canvas data-b="Dotty" aria-hidden="true"></canvas></article>
   <article><h2>It knows when to sit still</h2><p>It draws less when you’re unplugged and stops when you walk away. Choose Lowest and it only moves when your pointer comes near.</p><canvas data-b="Phase" aria-hidden="true"></canvas></article>
@@ -95,5 +118,5 @@
 </main>
 
 <footer><p>Battery Buddies by <a href="https://github.com/ruturajbayad">Ruturaj</a></p><p><a href="https://github.com/ruturajbayad/battery-buddies/releases">All versions</a> <a href="https://github.com/ruturajbayad/battery-buddies/issues">Report a problem</a></p></footer>
-<script src="buddies.js?v=d6f0a38e"></script><script src="notch.js?v=6388290a"></script><script src="site.js?v=ded924a7"></script>
+<script src="buddies.js?v=d6f0a38e"></script><script src="notch.js?v=6388290a"></script><script src="site.js?v=3a54ce02"></script>
 </body></html>

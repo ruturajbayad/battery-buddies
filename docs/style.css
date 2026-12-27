@@ -15,7 +15,7 @@ a{color:inherit;text-underline-offset:3px}canvas{display:block}.hide{position:ab
 /* the header: clear at the top of the page, then a floating pill of frosted glass (.over) */
 .bar{position:fixed;top:0;left:50%;translate:-50% 0;z-index:9;width:100%;height:var(--top);padding:0 var(--side);display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:16px;font-weight:600;transition:width .5s var(--glide),top .5s var(--glide),height .5s var(--glide),padding .5s var(--glide)}
 .bar::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:0 10px 34px -10px #15131c59;opacity:0;transition:opacity .3s}
-.bar.over{top:8px;width:min(100% - 16px,740px);height:calc(var(--top) - 8px);padding:0 14px 0 16px}.bar.over::before{opacity:1}
+.bar.over{top:8px;width:min(100% - 16px,680px);height:calc(var(--top) - 8px);padding:0 14px 0 16px}.bar.over::before{opacity:1}
 .bar a{text-decoration:none;padding:12px 0}.bar nav a:hover{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--hot)}
 .name{display:flex;align-items:center;gap:9px;font-weight:700;white-space:nowrap}.name img{width:32px;flex:none}.bar nav{display:flex;gap:18px;align-items:center}
 #theme{flex:none;width:44px;height:44px;margin:0 -10px 0 -8px;padding:9px;border:0;background:none;color:inherit;cursor:pointer}#theme svg{display:block;overflow:visible}#theme:hover{color:var(--hot)}
@@ -39,6 +39,17 @@ a{color:inherit;text-underline-offset:3px}canvas{display:block}.hide{position:ab
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(92px,min(150px,26vw)),1fr));gap:6px;margin:clamp(24px,4vw,46px) -8px 0}
 .tile{padding:8px 2px 12px;border:0;border-radius:0;background:none;color:inherit;font:600 15px/1.2 "Instrument Sans",system-ui,sans-serif;cursor:pointer}.tile canvas{width:100%;max-width:170px;margin:auto;aspect-ratio:90/58}.tile[aria-pressed=true]{background:var(--hot);color:var(--ink)}
 @media(hover:hover){.tile:not([aria-pressed=true]):hover{background:var(--soft)}}
+
+/* trackpad edges and keyboard cleaning, both to try */
+.hands{padding:clamp(64px,10vw,150px) var(--side) 0;display:grid;gap:clamp(48px,7vw,80px) clamp(28px,4vw,64px)}.hands article{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:0;border:0}.hands h2{font-size:clamp(46px,5.6vw,92px);max-width:6.5em}.hands article p{max-width:34em;text-wrap:pretty;align-self:flex-start}.hands .fine{margin-top:-6px}
+#pad,#keys{position:relative;height:clamp(250px,29vw,430px);border:7px solid var(--text);border-radius:24px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#pad{display:grid;grid-template-columns:clamp(58px,17%,96px) 1fr clamp(58px,17%,96px)}
+.edge{position:relative;cursor:ns-resize;touch-action:none;background:linear-gradient(var(--hot) 0 0) bottom/100% calc(var(--v)*100%) no-repeat,var(--soft)}.edge:focus-visible{outline-offset:-6px}.edge svg{position:absolute;left:50%;bottom:16px;width:30px;translate:-50% 0;fill:none;stroke:var(--text);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.edge .solid{fill:var(--text)}[data-theme=dark] .edge.full svg{stroke:var(--ink)}[data-theme=dark] .edge.full .solid{fill:var(--ink)}
+.middle{position:relative;border-inline:7px solid var(--text);background:#fff;color:var(--ink);filter:brightness(var(--b,1));overflow:hidden}.middle canvas{position:absolute;left:50%;top:44%;width:min(88%,360px);aspect-ratio:90/58;translate:-50% -50%;scale:var(--s,1)}
+.middle output,#keys output{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#keys{touch-action:pan-y}#keys canvas{position:absolute;inset:0;width:100%;max-width:none;height:100%;aspect-ratio:auto}#keys output{bottom:12px}
+.extras{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:22px 32px;font-size:16px;line-height:1.45}.extras li{border-top:7px solid var(--text);padding-top:14px}.extras b{display:block;font-size:21px;line-height:1.2;margin-bottom:5px}
+@media(min-width:900px){.hands{grid-template-columns:repeat(2,minmax(0,1fr))}.extras{grid-column:1/-1}}
 
 /* the notch: a Mac screen to play with (notch.js) */
 .notch{padding:clamp(64px,10vw,150px) var(--side) 0}

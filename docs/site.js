@@ -49,9 +49,12 @@ const slot=cv=>{const s=cv.parentElement.querySelector('.slot').getBoundingClien
 const poster=(cv,wide,low)=>(w,h)=>{if(!roomy.matches)return slot(cv);const o=cv.getBoundingClientRect(),box=s=>cv.parentElement.querySelector(s).getBoundingClientRect(),k=w*wide/90;return{k,x:max(w*.65,box('.say').right-o.left+16+27*k),y:max(h*low+5*k,box('h1,h2').bottom-o.top+25*k),p:clamp(k*.5,5,14)}};
 print($('poster'),()=>find('Biscuit'),poster($('poster'),1.22,.93));
 // the chosen one, large, exactly as the app draws it
-add({cv:$('stage'),gap:0,light:true,hot:()=>true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=slot(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
+// the chosen one stands in the middle of the page, or as near to it as the words on its left allow
+const words=document.createRange();words.selectNodeContents(document.querySelector('.stage h2'));
+const onstage=cv=>{const s=slot(cv);if(!matchMedia('(min-aspect-ratio:6/5)').matches)return s;const o=cv.getBoundingClientRect(),left=max(words.getBoundingClientRect().right,$('what').getBoundingClientRect().left+(roomy.matches?280:0))-o.left,room=o.width-16;s.x=min(max(o.width/2,left+20+27*s.k),max(s.x,room-28*s.k));return s};
+add({cv:$('stage'),gap:0,light:true,hot:()=>true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=onstage(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
 print($('end'),()=>find('Biscuit'),poster($('end'),1.05,.92),{onHot:true,set:{chg:true,lvl:92}});
-for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
+for(const cv of $$('.facts canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
 const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b,undefined,()=>b==chosen);return[el,b]});
 function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pressed',x==b);$('who').textContent=b.name;$('what').textContent=b.desc;refresh()}
 function sync(){$('level').value=G.lvl;$('level').style.setProperty('--v',G.lvl/100);$('levelText').textContent=G.lvl+'%';for(const b of $$('.plug')){b.textContent=G.chg?'Unplug':'Plug in';b.setAttribute('aria-pressed',!!G.chg)}refresh()}
@@ -61,6 +64,28 @@ add({cv:$('mini'),set:NOTCH,light:true,draw(dt){if(!size(this))return;const x=th
 // the arrow in the install window: dots marching to the folder
 add({cv:$('arrow'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,p=max(6,h/11),n=floor(w/p)-1,m=(h/p-1)/2;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.fillStyle=dark?CREAM:INK;
   for(let i=0;i<n;i++)for(let j=-5;j<=5;j++){const head=n-1-i;if(!(head<6?abs(j)<=head:abs(j)<2))continue;const s=.3+.2*sin(i*.55-T*5);x.beginPath();x.arc((i+1)*p,h/2+j*p,p*clamp(s+(head<6?.12:0),.1,.5),0,TAU);x.fill()}}});
+
+/* ---- the trackpad's edges: slide up or down. Pop sings louder or quieter, and the screen gets lighter or darker ---- */
+{const SING={lvl:88,chg:true},pop=plain($('singer'),()=>find('Pop'),SING),at={sound:.6,bright:.9};pop.light=true;
+const show=(id,say)=>{const v=at[id],el=$(id),n=round(v*100);el.style.setProperty('--v',v);el.classList.toggle('full',v>.24);el.setAttribute('aria-valuenow',n);const m=document.querySelector('.middle');if(id=='sound'){SING.chg=n>0;m.style.setProperty('--s',.62+v*.38)}else m.style.setProperty('--b',.25+v*.75);if(say)$('said').textContent=(id=='sound'?n?'Volume ':'Muted':'Brightness ')+(id=='sound'&&!n?'':n+'%');refresh()};
+for(const id of['sound','bright']){const el=$(id);let y0,v0;show(id);
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);y0=e.clientY;v0=at[id]};el.onpointermove=e=>{if(y0==null)return;const v=clamp(v0+(y0-e.clientY)/el.clientHeight,0,1);if(floor(v*16)!=floor(at[id]*16))navigator.vibrate?.(6);at[id]=v;show(id,1)};el.onpointerup=el.onpointercancel=()=>y0=null;
+  el.onkeydown=e=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key];if(!d)return;e.preventDefault();at[id]=clamp(round((at[id]+d)*100)/100,0,1);show(id,1)}}}
+
+/* ---- a dusty keyboard: a cloth wipes it by itself, or follows your pointer ---- */
+{const rows=['`1234567890-=<','>QWERTYUIOP[]\\','^ASDFGHJKL;\'~','^ZXCVBNM,./^'],keys=[];rows.forEach((r,j)=>{const wide={0:[13,1.5],1:[0,1.5],2:[0,1.75],3:[0,2.25]}[j];let x=0;[...r].forEach((ch,i)=>{let w=1;if(i==wide[0])w=wide[1];if(i==r.length-1)w=14.5-x;keys.push({x,y:j,w,ch:/[A-Z0-9]/.test(ch)?ch:''});x+=w})});
+let q=0;for(const w of[1,1,1,1.25,5,1.25,1,1,2])keys.push({x:q,y:4,w,ch:''}),q+=w;
+const dust=Array.from({length:230},()=>({x:Math.random()*14.5,y:Math.random()*5,r:.035+Math.random()*.075,a:1}));let left=60,rest=0,cx=0,cy=0;
+add({cv:$('board'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,u=min((w-28)/14.5,(h-66)/5),ox=(w-14.5*u)/2,oy=max(14,(h-44-5*u)/2),b=cv.getBoundingClientRect(),ink=dark?CREAM:INK,mine=px>b.left&&px<b.right&&py>b.top&&py<b.bottom;
+  x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);
+  const tx=mine?(px-b.left-ox)/u:7.25+6.6*sin(T*1.1),ty=mine?(py-b.top-oy)/u:2.5+2.1*sin(T*.37+1),e=1-Math.exp(-dt*(mine?24:6));cx+=(tx-cx)*e;cy+=(ty-cy)*e;
+  let n=0;for(const d of dust){if(!rest&&hypot((d.x-cx)/1.25,(d.y-cy)/.95)<1)d.a=max(0,d.a-dt*9);if(d.a>.05)n++}
+  if(rest){rest-=dt;if(rest<=0){rest=0;left=60;for(const d of dust){d.a=1;d.x=Math.random()*14.5;d.y=Math.random()*5}}}else{left=max(0,left-dt);if(n<4||left<=0){rest=3;for(const d of dust)d.a=0}}
+  const say=rest?'All clean. Your keyboard is back.':`Your keyboard is off. Back in ${Math.ceil(left)}`;if(say!=this.say)$('wiped').textContent=this.say=say;
+  x.lineWidth=max(1.5,u*.07);x.textAlign='center';x.textBaseline='middle';x.font=`700 ${u*.4}px "Instrument Sans",system-ui`;for(const k of keys){x.beginPath();x.roundRect(ox+k.x*u+u*.06,oy+k.y*u+u*.06,k.w*u-u*.12,u*.88,u*.16);if(rest){x.fillStyle=HOT;x.fill()}x.strokeStyle=x.fillStyle=rest&&!dark?INK:ink;x.globalAlpha=rest?1:.42;x.stroke();if(k.ch){if(rest)x.fillStyle=INK;x.fillText(k.ch,ox+(k.x+k.w/2)*u,oy+(k.y+.53)*u)}x.globalAlpha=1}
+  x.fillStyle=ink;x.beginPath();for(const d of dust)if(d.a>0){const z=d.r*u*sqrt(d.a);x.moveTo(ox+d.x*u+z,oy+d.y*u);x.arc(ox+d.x*u,oy+d.y*u,z,0,TAU)}x.fill();
+  if(!rest){x.save();x.translate(ox+cx*u,oy+cy*u);x.rotate(.12*sin(T*7));x.fillStyle=HOT;x.beginPath();x.roundRect(-u*1.1,-u*.72,u*2.2,u*1.44,u*.3);x.fill();x.fillStyle=INK;for(let j=0;j<4;j++)for(let i=0;i<6;i++){x.beginPath();x.arc((i-2.5)*u*.32,(j-1.5)*u*.3,u*.055,0,TAU);x.fill()}x.restore()}
+}})}
 
 // once the page moves, the header lets go of the edge and floats
 const edge=()=>document.querySelector('.bar').classList.toggle('over',scrollY>20);addEventListener('scroll',edge,{passive:true});edge();
