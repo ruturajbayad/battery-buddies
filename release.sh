@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Makes "dist/Battery Buddies.dmg", ready to share: works on Apple and Intel Macs, signed with your Developer ID.
 # Apple checks the app first, so it opens with no block. Uses the account Xcode is signed in with (Xcode > Settings > Accounts).
+# Or, with a login saved by "xcrun notarytool store-credentials NAME": NOTARY_PROFILE=NAME ./release.sh
 # To send an update to everyone: raise the number in VERSION, say what is new in WHATSNEW (first line: the version), commit, then run ./release.sh publish
 set -e
 cd "${0:a:h}"
@@ -22,6 +23,12 @@ OUT="$T/disk" ARCHS="arm64 x86_64" ./build.sh
 ./sign.sh "$T/disk/$NAME.app" "$ID" --timestamp
 
 echo "Sending the app to Apple to be checked…"
+if [[ -n "$NOTARY_PROFILE" ]]; then
+  ditto -c -k --keepParent "$T/disk/$NAME.app" "$T/app.zip"
+  xcrun notarytool submit "$T/app.zip" --keychain-profile "$NOTARY_PROFILE" --wait --timeout 30m 2>&1 | tee "$T/log.txt"
+  grep -q "status: Accepted" "$T/log.txt" || { echo "Apple has not approved it."; exit 1 }
+  xcrun stapler staple -q "$T/disk/$NAME.app"
+else
 A="$T/app.xcarchive"; TEAM=$(echo "$ID" | sed 's/.*(\(.*\))$/\1/'); X="$T/disk/$NAME.app/Contents/Info.plist"; pb() { /usr/libexec/PlistBuddy "$@" >/dev/null }
 v() { /usr/libexec/PlistBuddy -c "Print :$1" "$X" }
 mkdir -p "$A/Products/Applications"; mv "$T/disk/$NAME.app" "$A/Products/Applications/"; X="$A/Products/Applications/$NAME.app/Contents/Info.plist"
@@ -34,7 +41,9 @@ xc() { DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild "$@" 
 xc -exportArchive -archivePath "$A" -exportOptionsPlist "$T/options.plist" -exportPath "$T/up" || { tail -20 "$T/log.txt"; exit 1 }
 OK=; for i in {1..40}; do xc -exportNotarizedApp -archivePath "$A" -exportPath "$T/ok" && { OK=1; break }; sleep 15; done
 [[ -n "$OK" ]] || { echo "Apple has not approved it:"; tail -20 "$T/log.txt"; exit 1 }
-mv "$T/ok/$NAME.app" "$T/disk/"; xcrun stapler validate -q "$T/disk/$NAME.app"
+mv "$T/ok/$NAME.app" "$T/disk/"
+fi
+xcrun stapler validate -q "$T/disk/$NAME.app"
 
 ln -s /Applications "$T/disk/Applications"
 cp installer/background.tiff "$T/disk/.background/"
