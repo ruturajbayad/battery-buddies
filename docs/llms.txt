@@ -1,0 +1,111 @@
+# Battery Buddies
+
+> Free Mac app that puts 56 tiny animated characters on your menu bar battery. See your charge and time left, and give your notch eyes. macOS 13 or later.
+
+- Website: https://batterybuddies.app/
+- Download: https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg
+- Code and releases: https://github.com/ruturajbayad/battery-buddies
+- Price: free
+- Needs: macOS 13 or later, Apple silicon or Intel
+- Made by: Ruturaj (https://github.com/ruturajbayad)
+
+## Questions and answers
+
+### What is Battery Buddies?
+
+Battery Buddies is a free Mac app that turns the battery in your menu bar into a tiny animated character. You choose from 56 of them, from a sleeping cat to a pixel fire. Each one shows your charge and reacts when you plug in or run low.
+
+### Is it really free?
+
+Yes. There’s no paid version, no ads and no account. The code is public on GitHub, and you can leave a tip if you like it.
+
+### Will it drain my battery?
+
+It’s built not to. On battery it draws fewer frames, and it stops when you’re away from your Mac. For the least work, choose Lowest in Settings and your buddy stays still until your pointer comes near.
+
+### Which Macs does it work on?
+
+Any Mac with macOS 13 Ventura or later, with an Apple or Intel chip. The eyes and tail need a MacBook with a notch. Everything else works without one.
+
+### Is it safe to install?
+
+Apple has checked and notarized the app, so it opens like any other. It doesn’t track you, and the only thing it goes online for by itself is to look for updates. It asks for a permission only when a feature needs one.
+
+### Can I hide Apple’s battery icon?
+
+Yes. In Battery Buddies, open Settings and click Hide Apple’s battery icon. It takes you to the right page in System Settings, where you switch it off. Your buddy shows the same charge.
+
+### How does it know how long my battery will last?
+
+It measures how much charge your Mac really used over about the last hour, and works out the rest from that. It’s an estimate, so a video call, a game or a brighter screen will shorten it.
+
+### Can my Mac keep running with the lid closed?
+
+Yes, one switch does it. It turns itself off under 15% charge or if your Mac gets hot.
+
+### Is this the same as Battery Buddy?
+
+No. Battery Buddy is a different Mac app by another developer. Battery Buddies, with an “ies”, is made by Ruturaj and lives at batterybuddies.app.
+
+### How do I remove it?
+
+Quit Battery Buddies and drag it from Applications to the Trash. If you let it remember your permission for the power switches, choose Ask every time in Settings first.
+
+## The 56 characters
+
+- Dotty: A glowing cat made of dots strolls along your battery. Runs while charging, naps when low.
+- Quartz: Violet and pink light drifts under frosted tiles. Charging sends a cool wave through them.
+- Lagoon: Deep blue to pale aqua, like light through water. Turns green while charging.
+- Apricot: A warm sunset of rose, coral and gold behind glass.
+- Sunny: Sunflowers under a towering summer cloud, with a busy bee. The sun comes out while charging; sunset when low.
+- Sakura: A great cherry tree over a green meadow, with Mount Fuji behind. More battery, fuller blossom.
+- Fuji: Mount Fuji by a lake. Its snow follows your charge. Sunrise when plugged in, moonlight when low.
+- Glimmer: Fireflies drift over glowing mushrooms and a moonlit wood. Charging makes them race.
+- Tide: A tiny sea that rises with your charge. Watch for the dolphin.
+- Scatter: A wall of tiles that breaks apart where your charge ends. Tiles rain back in while charging.
+- Dusk: A retro sun over a dithered sea. It sinks as your battery drains.
+- Phase: A one-bit moon. The lit part is your charge: full moon, full battery.
+- Ember: A pixel fire that burns as high as your charge. Blue flame while charging.
+- Tube: An old television showing a soft pixel sky. The picture reaches as far as your charge and crackles when low.
+- Glyph: A pool of coloured light under a sheet of symbols. The brighter the light, the denser the symbol.
+- Cipher: Secret code rains through your battery. It pours while charging and turns red when low.
+- Vortex: A galaxy of symbols turns around your battery. It spins up while charging.
+- Shell: A tiny terminal that types to itself. The hash marks are your charge.
+- Pop: A ginger cat with a very big voice. Never stops shouting while charging.
+- Disco: A mirror ball throws coloured lights around. Gold with confetti while charging, lights out when low.
+- Boogie: Two friends dance under a mirror ball, and your battery is the light-up floor.
+- Plasma: A glass party globe full of lightning. Charging turns it electric blue.
+- Dash: Runs, jumps and grabs coins. Goes into star mode while charging.
+- Blok: Stacks cheerful blocks and clears the rows. Pauses when low.
+- Noodle: Chases snacks round the battery. The longer the snake, the more charge.
+- Nova: A tiny starfighter blasting asteroids. Shields up while charging.
+- Qubi: A curious little square. Walks, thinks, gets ideas, and dances while charging.
+- Trio: Three squares bouncing like an AI that is thinking. One falls asleep with each third of charge you use.
+- Rig: A graphics card with spinning fans. Full rainbow while charging.
+- Swarm: Four little agents building something together, then shipping it.
+- Mocha: Types away on a tiny laptop and stops for coffee. The laptop shuts when low.
+- Loop: Headphones on, dancing between two speakers. Faster beat while charging.
+- Patch: Chases a bug with a net. Catches it when you plug in; the bug wins when low.
+- Zip: Rides a tiny rocket. Full thrust while charging, parked when low.
+- Pip: Runs a wheel to power your Mac. Gets tired when it is low.
+- Zorp: Beams energy out, then beams it back in while charging.
+- Cinder: Puffs smoke. Breathes fire to charge the battery.
+- Croak: Hops along the top and snaps at a fly. Chases sparks while charging.
+- Waddle: Waddles up, belly-slides back. Shivers when low.
+- Byte: Patrols and waves. Plugs into your battery to charge up too.
+- Wisp: Drifts behind your battery and out the other side. Turns gold while charging.
+- Bubbles: Cruises below with a periscope. Sinks when low.
+- Merle: Casts little spells into your battery. Full magic while charging.
+- Chuff: Runs tunnel to tunnel. More wagons means more battery.
+- Snips: Scuttles sideways, snapping. Shows off a bolt while charging.
+- Shadow: Prowls along the top, then sits with a tail over the edge.
+- Vesper: Sleeps wrapped in velvet wings. Flies loops while charging.
+- Koi & Sumi: Circle the battery. They swim faster as it charges.
+- Hoot: Looks around, sometimes all the way round. Dozes off when low.
+- Nib: Hides inside and pops out somewhere different each time.
+- Scoot: Moves a flag along the top to mark your level. Pushes it up while charging.
+- Nimbus: Sunny when full, rainy lower down, lightning while charging.
+- Finn: Fishes off the end. Reels in energy bolts while charging.
+- Biscuit: Sleeps on the battery. Wakes up purring when you plug in.
+- Gloop: Lives inside: its size is your battery level. Watches your pointer.
+- Dawdle: Crawls round the rim. How far it has got is your battery level.

@@ -5,7 +5,7 @@
 
 ## Install
 
-1. Download it from the [website](https://ruturajbayad.github.io/battery-buddies/) or from [Releases](../../releases/latest).
+1. Download it from the [website](https://batterybuddies.app/) or from [Releases](../../releases/latest).
 2. Drag the app to Applications and open it.
 3. Look up at your menu bar and pick a character.
 

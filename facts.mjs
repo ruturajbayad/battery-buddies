@@ -1,0 +1,19 @@
+// Writes what search engines and AI assistants read, from the page itself and the characters. Run by site.sh
+import fs from 'node:fs';
+const U = 'https://batterybuddies.app/', G = 'https://github.com/ruturajbayad/battery-buddies', DMG = G + '/releases/latest/download/Battery.Buddies.dmg', P = 'docs/index.html';
+const any = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : any), apply: () => any, construct: () => any, set: () => true });
+const casts = new Function('document', 'window', 'Path2D', 'matchMedia', 'devicePixelRatio', fs.readFileSync('docs/buddies.js', 'utf8') + ';return CASTS')(any, any, any, any, 1), all = casts.flatMap(([, , l]) => l.map(([, n, d]) => [n, d]));
+if (all.length !== 56) throw Error('The page says 56 characters, but there are ' + all.length);
+let h = fs.readFileSync(P, 'utf8'); const names = all.map(([n]) => n); h = h.replace(/<!--names-->[^]*?<!--\/names-->/, `<!--names-->${names.slice(0, -1).join(', ')} and ${names.at(-1)}.<!--/names-->`);
+const plain = (s) => s.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim(), qa = [...h.matchAll(/<summary><h3>([^]*?)<\/h3><\/summary><p>([^]*?)<\/p>/g)].map((m) => [plain(m[1]), plain(m[2])]), about = h.match(/name="description" content="([^"]*)"/)[1];
+const me = { '@type': 'Person', '@id': U + '#maker', name: 'Ruturaj', url: 'https://github.com/ruturajbayad' };
+const data = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', '@id': U + '#site', url: U, name: 'Battery Buddies', inLanguage: 'en', publisher: { '@id': me['@id'] } }, me,
+  { '@type': 'SoftwareApplication', '@id': U + '#app', name: 'Battery Buddies', url: U, description: about, applicationCategory: 'UtilitiesApplication', operatingSystem: 'macOS 13 or later', processorRequirements: 'Apple silicon or Intel', image: U + 'icon.png', screenshot: U + 'panel.png', downloadUrl: DMG, releaseNotes: G + '/releases', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, author: { '@id': me['@id'] }, sameAs: [G], featureList: ['56 animated battery characters for the menu bar', 'Battery charge and time left', 'Eyes and a tail for the MacBook notch', 'Volume and brightness by sliding on the trackpad edge', 'Keyboard cleaning mode', 'Keeps running with the lid closed', 'Low Power Mode switch'] },
+  { '@type': 'FAQPage', '@id': U + '#questions', mainEntity: qa.map(([name, text]) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })) }] };
+h = h.replace(/(<script type="application\/ld\+json" id="facts-data">)[^]*?(<\/script>)/, (_, a, b) => a + JSON.stringify(data).replace(/</g, '\\u003c') + b); fs.writeFileSync(P, h);
+fs.writeFileSync('docs/robots.txt', `# Everyone is welcome, search engines and AI assistants too\nUser-agent: *\nAllow: /\n\nSitemap: ${U}sitemap.xml\n`);
+const old = fs.existsSync('docs/sitemap.xml') ? fs.readFileSync('docs/sitemap.xml', 'utf8') : '', body = plain(h.replace(/<script[^]*?<\/script>/g, '')).length, day = old.includes(`<!--${body}-->`) ? old.match(/<lastmod>(.*?)</)[1] : new Date().toISOString().slice(0, 10);
+fs.writeFileSync('docs/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<!--${body}-->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${U}</loc><lastmod>${day}</lastmod></url></urlset>\n`);
+fs.writeFileSync('docs/llms.txt', `# Battery Buddies\n\n> ${about}\n\n- Website: ${U}\n- Download: ${DMG}\n- Code and releases: ${G}\n- Price: free\n- Needs: macOS 13 or later, Apple silicon or Intel\n- Made by: Ruturaj (https://github.com/ruturajbayad)\n\n## Questions and answers\n\n${qa.slice(0, -1).map(([q, a]) => `### ${q}\n\n${a}`).join('\n\n')}\n\n## The 56 characters\n\n${all.map(([n, d]) => `- ${n}: ${d}`).join('\n')}\n`);
+console.log('facts:', all.length, 'characters,', qa.length, 'questions');
