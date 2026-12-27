@@ -173,7 +173,7 @@ struct Panel: View {
                 if let n = cleaner.note {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(n).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        if cleaner.needsAccess { Button("Open Accessibility settings") { cleaner.askAccess() }.controlSize(.small) }
+                        if cleaner.needsAccess { Button("Allow…") { cleaner.askAccess() }.controlSize(.small) }
                     }
                 }
                 }

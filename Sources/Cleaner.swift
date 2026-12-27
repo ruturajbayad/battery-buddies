@@ -18,11 +18,11 @@ final class Cleaner: ObservableObject {
         if let r = keys.start() {
             needsAccess = r == .permission
             switch r {
-            case .permission: note = "Allow Battery Buddies in Accessibility, then try again."
+            case .permission: note = Cleaner.ask
             case .password: note = "A password box is open. Close it and try again."
             case .voiceOver: note = "VoiceOver needs the keyboard, so it stays on."
             case .locked: note = "Try again when your Mac is unlocked."
-            case .failed: note = "In Accessibility, turn Battery Buddies off and on."; needsAccess = true
+            case .failed: note = Cleaner.again; needsAccess = true
             }
             return
         }
@@ -30,8 +30,14 @@ final class Cleaner: ObservableObject {
         let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in self?.tick() }; RunLoop.main.add(t, forMode: .common); timer = t
     }
     func done() { keys.stop(.done) }
-    /// Asks macOS to list the app under Accessibility and opens that page.
+    /// macOS 27 gave the permission a new name.
+    static let permission = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 ? "System & App Protection Override" : "Accessibility"
+    static let ask = "macOS has to let the app ignore your keys.", again = "Switch Battery Buddies off and on in Settings."
+    static let why = "To ignore your keys while you wipe them, macOS makes the app ask for a strong permission called “\(permission)”. Its warning sounds scary because some apps use it to control a Mac.\n\nBattery Buddies uses it only while you clean, to ignore the keys. It never saves or sends what you type.\n\nEverything else in the app works without it, and you can switch it off again at any time in System Settings, under Privacy & Security."
+    /// Says in plain words what macOS is about to ask, then asks it to list the app and opens that page.
     func askAccess() {
+        let a = NSAlert(); a.messageText = "Cleaning needs one permission"; a.informativeText = Cleaner.why; a.addButton(withTitle: "Continue"); a.addButton(withTitle: "Not Now")
+        NSApp.activate(ignoringOtherApps: true); guard a.runModal() == .alertFirstButtonReturn else { return }
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
     }

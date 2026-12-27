@@ -17,7 +17,7 @@ struct NotchLook: Equatable {
 /// The notch itself: a shape that grows, two eyes, a tail and the files it holds.
 /// Everything moves on springs. When they come to rest nothing is drawn at all, so a quiet notch costs next to nothing.
 final class NotchView: NSView, NSDraggingSource {
-    enum Mode: CaseIterable { case idle, alert, open, about, custom, drop, level }
+    enum Mode: CaseIterable { case idle, alert, open, about, custom, drop, level, music }
     enum Mood { case open, side, wide, half, focus, happy, sleep }
     struct Note { var title: String, text: String, mood: Mood, button: String? = nil, act: () -> Void = {} }
     struct Zone { var id: String, name: String, box: CGRect, on: Bool? = nil, act: () -> Void }
@@ -33,8 +33,15 @@ final class NotchView: NSView, NSDraggingSource {
     var look: NotchLook { didSet { if look != oldValue { look.save(store); blink(); place(); drawAll(); wake(); if look.full != oldValue.full { onFull() } } } }
     var battery = BatteryState(), saver = false, saverBusy = false, awake = false, hog: Energy.Hog?, meeting: Day.Meeting?, canAsk = false
     var focus: Focus? { didSet { store.set(focus?.end, forKey: "notchFocusEnd"); store.set(focus?.total, forKey: "notchFocusTotal"); place(); pulse() } }
+    /// The song playing, on a line of its own that is only there when there is one.
+    var song: Music.Song? { didSet { guard song != oldValue else { return }; if song?.playing != oldValue?.playing { stir = now(); blink() }; if playing, song?.playing != oldValue?.playing || song?.key != oldValue?.key { dance() }; if song == nil { tint = Tint.plain; if mode == .music { go(.open) } }; place(); drawAll(); wake() } }
+    var cover: CGImage? { didSet { if cover !== oldValue { if cover != nil || song == nil { tint = Tint.colours(cover) }; drawAll(); wake() } } }
+    private(set) var tint = Tint.plain
+    /// Music that can be heard now. The notch wears its headphones.
+    var playing: Bool { song?.playing == true }
+    private var home: Mode { playing ? .music : .open }
     /// What the buttons do. Set by the controller; tests put their own here.
-    var onQuit: () -> Void = {}, onSaver: () -> Void = {}, onAwake: () -> Void = {}, onAskDay: () -> Void = {}, onOpen: () -> Void = {}, onDone: () -> Void = {}, onHide: () -> Void = {}, onFull: () -> Void = {}, onTouch: (Bool) -> Void = { _ in }, onLevel: (Bool) -> Void = { _ in }, onClean: () -> Void = {}
+    var onQuit: () -> Void = {}, onSaver: () -> Void = {}, onAwake: () -> Void = {}, onAskDay: () -> Void = {}, onOpen: () -> Void = {}, onDone: () -> Void = {}, onHide: () -> Void = {}, onFull: () -> Void = {}, onTouch: (Bool) -> Void = { _ in }, onLevel: (Bool) -> Void = { _ in }, onClean: () -> Void = {}, onMusic: (Music.Button) -> Void = { _ in }
     /// Fewer little movements, for battery and for people who prefer that.
     var calm = false, frugal = false
     let pocket: Pocket
@@ -55,7 +62,7 @@ final class NotchView: NSView, NSDraggingSource {
         body.fillColor = Art.ink; body.shadowColor = Art.ink; body.shadowRadius = 20; body.shadowOffset = CGSize(width: 0, height: 14); body.shadowOpacity = 0
         for l in [tailLayer, rule, papers, body, inside] as [CALayer] { l.anchorPoint = .zero; l.bounds = box; root.addSublayer(l) }
         for m in Mode.allCases { let p = CALayer(); p.anchorPoint = .zero; p.bounds = box; p.opacity = m == .idle ? 1 : 0; inside.addSublayer(p); pages[m] = p }
-        for l in eyeLayers + pupils { inside.addSublayer(l) }
+        dress()
         for s in pocket.sheets { papers.addSublayer(s.layer) }
         registerForDraggedTypes([.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect], owner: self))
@@ -100,8 +107,10 @@ final class NotchView: NSView, NSDraggingSource {
     private func paint(_ m: Mode, _ c: CGContext) {
         let lvl = battery.level, warnColour = low ? Art.amber : Art.warm
         switch m {
+        case .music: player(c)
         case .idle:
             let x = C + hole.width/2 + 62, y = hole.height/2 + 6
+            if beats { return }
             if let f = focus { let s = Int(f.left.rounded(.up)); c.T(String(format: "%d:%02d", s/60, s % 60), x, y, 17, .semibold, Art.warm, .right); return }
             switch look.right {
             case .left: c.T(battery.plugged ? (lvl >= 100 ? "Full" : "\(lvl)%") : battery.minutes.map { Forecast.about($0) }.map { $0 < 60 ? "\($0) min" : "\($0/60)h " + String(format: "%02d", $0 % 60) } ?? "\(lvl)%", x, y, 17, .semibold, warnColour, .right)
@@ -167,6 +176,123 @@ final class NotchView: NSView, NSDraggingSource {
         let u = C + 287, v: CGFloat = 309; zones.append(Zone(id: "custom", name: "Customise", box: CGRect(x: C + 268, y: 290, width: 38, height: 38)) { [weak self] in self?.go(.custom) })
         let k = over == "custom" ? Art.keyOver : Art.key; c.R(C + 268, 290, 38, 38, 19, k)
         for (dy, dx) in [(-5, 3), (5, -3)] as [(CGFloat, CGFloat)] { c.L(u - 8, v + dy, u + 8, v + dy); c.O(u + dx, v + dy, 4.4, Art.warm); c.O(u + dx, v + dy, 2.4, k) }
+        music(c)
+    }
+    private func music(_ c: CGContext) {
+        guard let s = song else { return }
+        let y = NotchView.SPOT.y, x = C - 214, room: CGFloat = 370
+        let two = !s.artist.isEmpty
+        c.T(Art.fit(s.title, room, 17, .semibold, end: true), x, two ? y - 4 : y + 6, 17, .semibold); if two { c.T(Art.fit(s.artist, room, 15, .medium, end: true), x, y + 17, 15, .medium, Art.dim) }
+        zones.append(Zone(id: "record", name: "Show the music", box: CGRect(x: NotchView.SPOT.x - 33, y: y - 33, width: 66, height: 66)) { [weak self] in self?.go(.music) })
+        buttons(c, C + 239, y)
+    }
+    private func buttons(_ c: CGContext, _ mid: CGFloat, _ y: CGFloat) {
+        guard let s = song else { return }
+        for (i, (b, id, name)) in ([(.back, "back1", "Previous song"), (.play, "play", s.playing ? "Pause" : "Play"), (.next, "next", "Next song")] as [(Music.Button, String, String)]).enumerated() {
+            let m = mid + CGFloat(i - 1)*48, main = b == .play, ink = main ? Art.ink : Art.warm
+            zones.append(Zone(id: id, name: name, box: CGRect(x: m - 19, y: y - 19, width: 38, height: 38)) { [weak self] in self?.onMusic(b) })
+            c.R(m - 19, y - 19, 38, 38, 19, down == id ? Art.rgb(main ? 0xb9b5ae : 0x5a575e) : main ? (over == id ? Art.rgb(0xffffff) : Art.warm) : mode == .music ? Art.rgb(0xffffff, over == id ? 0.26 : 0.15) : over == id ? Art.keyOver : Art.key)
+            // rounded corners come from a line of the same colour around the triangle
+            func wedge(_ a: CGFloat, _ tip: CGFloat, _ h: CGFloat) { c.setFillColor(ink); c.setStrokeColor(ink); c.setLineWidth(2.4); c.setLineJoin(.round); c.move(to: CGPoint(x: a, y: y - h)); c.addLine(to: CGPoint(x: tip, y: y)); c.addLine(to: CGPoint(x: a, y: y + h)); c.closePath(); c.drawPath(using: .fillStroke) }
+            if main { if s.playing { for d in [-4, 4] as [CGFloat] { c.L(m + d, y - 5.5, m + d, y + 5.5, ink, 4) } } else { wedge(m - 3.6, m + 6.4, 6) } }
+            else { let d: CGFloat = b == .next ? 1 : -1; wedge(m - 5.5*d, m + 2.5*d, 5); c.L(m + 6*d, y - 5, m + 6*d, y + 5, ink, 2.6) }
+        }
+    }
+    // MARK: headphones and little bars, while music plays
+    private let face = CALayer(), phones = CALayer(), band = CAShapeLayer(), cups = [CALayer(), CALayer()], meters = (0..<5).map { _ in CALayer() }, track = CALayer(), run = CALayer()
+    private var timed: Bool { (song?.length ?? 0) > 1 }
+    /// The right side shows the beat, unless something more important is there.
+    private var beats: Bool { playing && focus == nil && !low && look.right != .none }
+    /// For tests: how much of the way to its size it has come.
+    var tall: CGFloat { nh.v }
+    var wearing: Bool { phones.opacity > 0 }
+    var flowing: Bool { (meters + [face]).contains { $0.animationKeys()?.isEmpty == false } }
+    private func dress() {
+        for l in [face] { l.anchorPoint = .zero; l.bounds = CGRect(x: 0, y: 0, width: NotchView.W, height: NotchView.H) }
+        for l in eyeLayers + pupils { face.addSublayer(l) }; inside.addSublayer(face)
+        let p = CGMutablePath(); p.move(to: CGPoint(x: -37, y: 2)); p.addCurve(to: CGPoint(x: 37, y: 2), control1: CGPoint(x: -37, y: -44), control2: CGPoint(x: 37, y: -44)); band.path = p; band.fillColor = nil; band.lineWidth = 6.4; band.lineCap = .round; phones.addSublayer(band)
+        for (i, u) in cups.enumerated() { u.bounds = CGRect(x: 0, y: 0, width: 15, height: 28); u.cornerRadius = 7; u.position = CGPoint(x: i == 0 ? -38 : 38, y: 3); phones.addSublayer(u) }; phones.opacity = 0; face.addSublayer(phones)
+        for b in meters { b.cornerRadius = 1.8; b.isHidden = true; b.backgroundColor = Art.warm; pages[.idle]!.addSublayer(b) }
+        track.bounds = CGRect(x: 0, y: 0, width: 330, height: 4); track.cornerRadius = 2; track.masksToBounds = true; track.backgroundColor = Art.rgb(0xffffff, 0.2); track.position = CGPoint(x: C + 87, y: 178); run.bounds = track.bounds; run.backgroundColor = Art.warm; run.cornerRadius = 2; track.addSublayer(run); pages[.music]!.addSublayer(track)
+    }
+    private var painted: [Tint.RGB] = []
+    /// Moving smoothly all day would cost about a tenth of a processor core. So it dances when a song starts or you come near, then rests. Plugged in, the little bars go on slowly.
+    private var danceEnd = 0.0, lively = false
+    func dance() { let was = now() < danceEnd; danceEnd = now() + 8; if !was { beatAlong(); rested() } }
+    private func rested() { DispatchQueue.main.asyncAfter(deadline: .now() + max(0.05, danceEnd - now())) { [weak self] in guard let self else { return }; if !calmDown() { rested() } } }
+    @discardableResult func calmDown() -> Bool { if now() < danceEnd { return false }; beatAlong(); return true }
+    /// For tests.
+    var nodding: Bool { face.animationKeys()?.isEmpty == false }
+    private func beatAlong() {
+        let fast = mode == .music || mode == .open || now() < danceEnd; if fast != lively { lively = fast; for l in meters + [face] { l.removeAllAnimations() } }
+        let on = playing && [.idle, .open, .music].contains(mode), go = on && !calm && !frugal, big = mode == .music, c = tint
+        if on, painted.count != c.count || !zip(painted, c).allSatisfy({ $0.r == $1.r && $0.g == $1.g && $0.b == $1.b }) {
+            // colours melt into the next song's
+            let first = painted.isEmpty; painted = c; CATransaction.begin(); CATransaction.setAnimationDuration(first || calm ? 0 : 0.35)
+            band.strokeColor = Tint.colour(c[0]); for u in cups { u.backgroundColor = Tint.colour(c[0]) }; for (i, b) in meters.enumerated() { b.backgroundColor = Tint.colour(c[[0, 0, 1, 1, 2][i]]) }; CATransaction.commit()
+        }
+        CATransaction.begin(); CATransaction.setAnimationDuration(calm ? 0 : 0.18); phones.opacity = on ? 1 : 0; CATransaction.commit()
+        BuddyView.still {
+            for (i, b) in meters.enumerated() { b.isHidden = !(beats && mode == .idle); b.bounds = CGRect(x: 0, y: 0, width: 3.6, height: 22); b.position = CGPoint(x: C + hole.width/2 + 30 + CGFloat(i)*7.2, y: hole.height/2); b.transform = CATransform3DMakeScale(1, [0.4, 0.85, 0.55, 1, 0.6][i], 1) }
+            track.isHidden = !(big && timed)
+        }
+        func sway(_ l: CALayer, _ key: String, _ a: CGFloat, _ b: CGFloat, _ s: Double, _ start: Double = 0) {
+            guard go, fast || battery.plugged && l !== face, l === face || !l.isHidden else { if l.animation(forKey: key) != nil { l.removeAnimation(forKey: key) }; return }; if l.animation(forKey: key) != nil { return }
+            let m = CABasicAnimation(keyPath: key); m.fromValue = NSNumber(value: Double(a)); m.toValue = NSNumber(value: Double(b)); m.duration = s; m.timeOffset = start; m.autoreverses = true; m.repeatCount = .infinity; m.isRemovedOnCompletion = false
+            m.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut); m.preferredFrameRateRange = fast ? CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60) : CAFrameRateRange(minimum: 8, maximum: 10, preferred: 10); l.add(m, forKey: key)
+        }
+        // a small, calm nod
+        sway(face, "transform.translation.y", -0.8, 1.2, 0.42)
+        for (i, b) in meters.enumerated() { sway(b, "transform.scale.y", [0.25, 0.4, 0.2, 0.35, 0.3][i], [0.8, 1, 0.85, 1, 0.75][i], [0.52, 0.44, 0.6, 0.48, 0.56][i], [0.1, 0.3, 0.2, 0, 0.35][i]) }
+        // how far the song is. One slow slide to the end, so nothing has to count along
+        BuddyView.still {
+            run.removeAnimation(forKey: "run"); guard big, timed, let s = song else { return }
+            let f = CGFloat(s.done(CACurrentMediaTime())), x = 165 - 330*(1 - f); run.position = CGPoint(x: x, y: 2); let left = s.length*(1 - Double(f))
+            if s.playing, left > 0.5 { let a = CABasicAnimation(keyPath: "position.x"); a.fromValue = NSNumber(value: Double(x)); a.toValue = NSNumber(value: 165); a.duration = left; a.fillMode = .forwards; a.isRemovedOnCompletion = false; a.preferredFrameRateRange = CAFrameRateRange(minimum: 4, maximum: 10, preferred: 8); run.add(a, forKey: "run") }
+        }
+    }
+    /// The open notch while music plays.
+    private func player(_ c: CGContext) {
+        guard let s = song else { return }
+        let x = C - 78, y: CGFloat = timed ? 0 : 6, two = !s.artist.isEmpty
+        c.T(Art.fit(s.title, 336, 28, .semibold, end: true), x, (two ? 124 : 136) + y, 28, .semibold); if two { c.T(Art.fit(s.artist, 336, 18, .medium, end: true), x, 151 + y, 18, .medium, Art.rgb(0xffffff, 0.7)) }
+        buttons(c, x + 67, timed ? 214 : 194)
+        // the way to the battery
+        let b = "\(battery.level)%", w = Art.wide(b) + 58, box = CGRect(x: C + 272 - w, y: 56, width: w, height: 34), on = over == "battery"
+        zones.append(Zone(id: "battery", name: "Show the battery, \(battery.level) percent", box: box) { [weak self] in self?.go(.open) }); c.R(box.minX, box.minY, w, 34, 17, Art.rgb(0xffffff, on ? 0.26 : 0.15))
+        let bx = box.minX + 14, by = box.midY; c.setStrokeColor(Art.warm); c.setLineWidth(1.6); c.addPath(CGPath(roundedRect: CGRect(x: bx, y: by - 6, width: 22, height: 12), cornerWidth: 3.6, cornerHeight: 3.6, transform: nil)); c.strokePath(); c.R(bx + 23.4, by - 2.4, 2, 4.8, 1, Art.warm); c.R(bx + 2.4, by - 3.6, max(2, 17.2*CGFloat(battery.level)/100), 7.2, 1.6, low ? Art.amber : Art.warm)
+        c.T(b, box.maxX - 14, by + 5.5, 16, .semibold, Art.warm, .right)
+    }
+    // MARK: the record. macOS turns it by itself, and only while the open notch can be seen
+    private static let DISC: CGFloat = 33, SPOT = CGPoint(x: C - 273, y: 382)
+    private let disc = CALayer(), shine = CALayer(), arm = CAShapeLayer(); private var pressed: (cover: CGImage?, scale: CGFloat)?
+    /// For tests.
+    var spinning: Bool { disc.animation(forKey: "spin") != nil }
+    var armDown: Bool { !arm.isHidden && arm.affineTransform().isIdentity }
+    private func record() {
+        let show = mode == .open && song != nil, go = show && song!.playing, r = NotchView.DISC, at = NotchView.SPOT
+        BuddyView.still {
+            if disc.superlayer == nil {
+                for l in [disc, shine] { l.bounds = CGRect(x: 0, y: 0, width: r*2, height: r*2); l.position = at; pages[.open]!.addSublayer(l) }
+                // the arm turns around its foot, beside the record
+                let p = CGMutablePath(); p.move(to: .zero); p.addLine(to: CGPoint(x: -3, y: 25)); p.addLine(to: CGPoint(x: -14, y: 39))
+                arm.path = p; arm.fillColor = nil; arm.strokeColor = Art.warm; arm.lineWidth = 2.6; arm.lineCap = .round; arm.lineJoin = .round; arm.position = CGPoint(x: at.x + 37, y: at.y - 27)
+                let foot = CAShapeLayer(); foot.path = CGPath(ellipseIn: CGRect(x: -4.6, y: -4.6, width: 9.2, height: 9.2), transform: nil); foot.fillColor = Art.warm
+                let head = CAShapeLayer(), h = CGMutablePath(); h.move(to: CGPoint(x: -11.5, y: 36)); h.addLine(to: CGPoint(x: -15.5, y: 41)); head.path = h; head.strokeColor = Art.warm; head.lineWidth = 6; head.lineCap = .round; arm.addSublayer(foot); arm.addSublayer(head); pages[.open]!.addSublayer(arm)
+            }
+            for l in [disc, shine, arm] { l.isHidden = !show }
+            if show, pressed == nil || pressed!.cover !== cover || pressed!.scale != scale { pressed = (cover, scale); disc.contents = Art.record(r, cover, scale); shine.contents = Art.shine(r, scale) }
+            if !show { pressed = nil; disc.contents = nil; shine.contents = nil }
+            if !go || calm {
+                // stops where it is, not back at the start
+                if spinning { if show, let t = disc.presentation()?.transform { disc.transform = t }; disc.removeAnimation(forKey: "spin") }
+            } else if !spinning {
+                let a = CABasicAnimation(keyPath: "transform.rotation.z"), from = atan2(disc.transform.m12, disc.transform.m11)
+                a.fromValue = NSNumber(value: Double(from)); a.toValue = NSNumber(value: Double(from) + 2 * .pi); a.duration = 4; a.repeatCount = .infinity
+                a.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: frugal ? 30 : 60, preferred: frugal ? 30 : 60); disc.add(a, forKey: "spin")
+            }
+        }
+        CATransaction.begin(); CATransaction.setAnimationDuration(calm ? 0 : 0.45); CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut)); arm.setAffineTransform(go ? .identity : CGAffineTransform(rotationAngle: -0.42)); CATransaction.commit()
     }
     /// Where the time comes from, and why it can be wrong.
     private func about(_ c: CGContext) {
@@ -224,13 +350,13 @@ final class NotchView: NSView, NSDraggingSource {
         if m == mode { zones = [] }
         let size = m == .idle || m == .level ? CGSize(width: NotchView.W, height: m == .idle ? 60 : 110) : CGSize(width: NotchView.W, height: 450), kept = zones
         let i = Art.image(size, scale: scale) { paint(m, $0) }; if m != mode { zones = kept }
-        BuddyView.still { p.bounds = CGRect(origin: .zero, size: size); p.contents = i }
+        BuddyView.still { p.bounds = CGRect(origin: .zero, size: size); p.contents = i }; if m == .open { record() }; beatAlong()
     }
     func drawAll() { draw(.idle); if mode != .idle { draw(mode) } }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); drawAll() }
 
     // MARK: moving between sizes
-    private let nl = Spring(200, 300, 27), nr = Spring(200, 300, 27), nh = Spring(44, 300, 27), nc = Spring(16, 300, 34), ex = Spring(-163, 240, 25), ey = Spring(22, 240, 25), ek = Spring(0.56, 240, 27), gx = Spring(0, 170, 20), gy = Spring(0, 170, 20)
+    private let nl = Spring(200, 520, 40), nr = Spring(200, 520, 40), nh = Spring(44, 520, 40), nc = Spring(16, 520, 44), ex = Spring(-163, 480, 39), ey = Spring(22, 480, 39), ek = Spring(0.56, 480, 40), gx = Spring(0, 170, 20), gy = Spring(0, 170, 20)
     private var body2: [Spring] { [nl, nr, nh, nc] }
     private var eyes2: [Spring] { [ex, ey, ek, gx, gy] }
     private func place() {
@@ -239,7 +365,8 @@ final class NotchView: NSView, NSDraggingSource {
         switch mode {
         case .idle: (l, r, h, c) = (half + ear, half + (right ? ear : 8), hole.height, 15); (ex.t, ey.t, ek.t) = (-half - 36, hole.height/2, 0.54)
         case .alert: let b = note?.button != nil; (l, r, h, c) = (320, 320, b ? 206 : 154, 40); (ex.t, ey.t, ek.t) = (-232, b ? 118 : 104, 1.4)
-        case .open: (l, r, h, c) = (360, 360, 356, 44); (ex.t, ey.t, ek.t) = (-274, 98, 1.15)
+        case .open: (l, r, h, c) = (360, 360, song == nil ? 356 : 436, 44); (ex.t, ey.t, ek.t) = playing ? (-268, 102, 0.86) : (-274, 98, 1.15)
+        case .music: (l, r, h, c) = (300, 300, timed ? 262 : 244, 44); (ex.t, ey.t, ek.t) = (-184, timed ? 146 : 138, 1.55)
         case .about: (l, r, h, c) = (360, 360, battery.plugged ? 262 : 392, 44); (ex.t, ey.t, ek.t) = (-274, 98, 1.15)
         case .custom: (l, r, h, c) = (360, 360, 434, 44); (ex.t, ey.t, ek.t) = (-274, 88, 1.15)
         case .level: (l, r, h, c) = (220, 200, hole.height + 62, 30); (ex.t, ey.t, ek.t) = (-176, hole.height + 30, 0.86)
@@ -259,15 +386,15 @@ final class NotchView: NSView, NSDraggingSource {
         guard m != mode else { return }
         let was = mode; mode = m; over = nil; down = nil; if m != .alert { note = nil }
         if (m == .level) != (was == .level) { onLevel(m == .level) }
-        place(); if m == .open, was != .custom, was != .about { onOpen() }; if pages[m]?.contents == nil || m != .open || was == .about || was == .custom { draw(m) }
-        CATransaction.begin(); CATransaction.setAnimationDuration(m == .idle ? 0.12 : 0.2); for (k, p) in pages { p.opacity = k == m ? 1 : 0 }; CATransaction.commit()
+        place(); if was == .open { record() }; if m == .open && was != .custom && was != .about && was != .music || m == .music && was != .open { onOpen() }; if pages[m]?.contents == nil || m != .open || was == .about || was == .custom { draw(m) }
+        CATransaction.begin(); CATransaction.setAnimationDuration(m == .idle ? 0.08 : 0.14); for (k, p) in pages { p.opacity = k == m ? 1 : 0 }; CATransaction.commit()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in guard let self else { return }; BuddyView.still { for (k, p) in self.pages where k != self.mode && k != .idle { p.contents = nil } } }
         if m == .idle, let n = waiting { waiting = nil; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.say(n) } }
         NSAccessibility.post(element: self, notification: .layoutChanged); wake()
     }
     private var noteEnd = 0.0, pin = 0.0, glad = 0.0
     func say(_ n: Note, for s: Double = 7) {
-        if mode == .open || mode == .about || mode == .custom || mode == .drop || mode == .level || pull != nil { waiting = n; return } // never interrupts what you are doing
+        if mode == .open || mode == .music || mode == .about || mode == .custom || mode == .drop || mode == .level || pull != nil { waiting = n; return } // never interrupts what you are doing
         note = n; noteEnd = now() + s
         if mode == .alert { place(); draw(.alert); blink() } else { go(.alert) }
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: n.title + ". " + n.text, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
@@ -286,6 +413,7 @@ final class NotchView: NSView, NSDraggingSource {
         if mode == .level { return level.value < 0.04 ? .sleep : level.value > 0.85 ? .wide : .open }
         if t < glad { return .happy }
         if low { return .half }
+        if playing, focus == nil, [.idle, .open, .music].contains(mode) { return .happy }
         if mode == .idle, t - stir > 25 { return .sleep }
         return focus != nil ? .focus : .open
     }
@@ -304,6 +432,7 @@ final class NotchView: NSView, NSDraggingSource {
             }
             e.path = p; q.path = pupil; q.fillColor = Art.ink
         }
+        phones.position = CGPoint(x: x, y: y); phones.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
     }
 
     // MARK: the tail, a rope of 13 points. Pull it: every notch is five minutes
@@ -374,7 +503,7 @@ final class NotchView: NSView, NSDraggingSource {
     /// Called whenever the pointer moves, anywhere on the Mac.
     func pointer(_ p: CGPoint) {
         mouse = p; let t = now(); if t - stir > 25 { wake() }; stir = t
-        hover(t); onTouch(owns(p))
+        hover(t); onTouch(owns(p)); if playing, mode == .idle, abs(p.x - C) < nl.v + 60, p.y < hole.height + 60, p.y >= -2 { dance() }
         let dx = p.x - C - ex.v, dy = p.y - ey.v, l = max(1, hypot(dx, dy)), k = min(1, l/70), g = CGPoint(x: dx/l*7*k, y: dy/l*6*k)
         // far away and on Lowest, the eyes stay put
         if mode != .alert, !(frugal && l > 420), hypot(g.x - looked.x, g.y - looked.y) > 0.5 { looked = g; glanceEnd = 0; wake() }
@@ -386,7 +515,7 @@ final class NotchView: NSView, NSDraggingSource {
         if !settled, mode == .idle { if abs(mouse.x - C) < nl.t + 60, mouse.y < hole.height + 60, mouse.y > -10 { return }; settled = true }
         switch mode {
         case .idle:
-            if inBody(mouse), look.hover { if inSince == 0 { inSince = t; wake(after: 0.13) } else if t - inSince > 0.11 { inSince = 0; go(.open) } } else { inSince = 0 }
+            if inBody(mouse), look.hover { if inSince == 0 { inSince = t; wake(after: 0.05) } else if t - inSince > 0.04 { inSince = 0; go(home) } } else { inSince = 0 }
             let n = pocket.sheets.count, w = (pocket.sheets.map { abs($0.x.v - C) }.max() ?? 0) + 40
             let r = n > 0 && !inBody(mouse) && abs(mouse.x - C) < w && mouse.y >= nh.v && mouse.y < nh.v + (reveal ? 140 : 30)
             // only when the pointer rests there, not when it passes by on its way to the menu bar
@@ -395,11 +524,13 @@ final class NotchView: NSView, NSDraggingSource {
         case .alert:
             reveal = false; restAt = 0; if inBody(mouse) { if noteEnd < t + 1.5 { noteEnd = t + 1.5; wake(after: 1.55) } } else if t > noteEnd { close() }
         default:
-            reveal = false; restAt = 0; if inBody(mouse, 18) { outSince = 0 } else if look.hover { if outSince == 0 { outSince = t; wake(after: 0.4) } else if t - outSince > 0.38 { outSince = 0; go(.idle) } }
+            // counts as inside from the first moment, while it is still growing
+            let grown = mouse.x > C - nl.t - 18 && mouse.x < C + nr.t + 18 && mouse.y < nh.t + 18 && mouse.y >= -2
+            reveal = false; restAt = 0; if grown || inBody(mouse, 18) { outSince = 0 } else if look.hover { if outSince == 0 { outSince = t; wake(after: 0.2) } else if t - outSince > 0.18 { outSince = 0; go(.idle) } }
         }
     }
     /// A click somewhere else on the Mac.
-    func clickedAway() { if mode == .open || mode == .about || mode == .custom { go(.idle) } }
+    func clickedAway() { if mode == .open || mode == .music || mode == .about || mode == .custom { go(.idle) } }
     private func at(_ e: NSEvent) -> CGPoint { let p = convert(e.locationInWindow, from: nil); return CGPoint(x: p.x/K, y: p.y/K) }
     override func mouseMoved(with e: NSEvent) { pointer(at(e)) }
     override func mouseEntered(with e: NSEvent) { pointer(at(e)) }
@@ -408,7 +539,7 @@ final class NotchView: NSView, NSDraggingSource {
         let p = at(e); mouse = p; pullFrom = p; down = nil
         if let s = sheet(at: p) { taken = s; return }
         if onTail(p) { pull = p; stretch(p); drawRule(); wake(); return }
-        down = zones.last { $0.box.contains(p) }?.id
+        down = zones.last { $0.box.contains(p) }?.id; if down != nil, mode == .music || mode == .open { draw(mode) }
     }
     private func stretch(_ p: CGPoint) {
         let ry = nh.t - 14, dx = p.x - rootX, dy = max(30, p.y - ry), l = max(1, hypot(dx, dy)), m = min(REST + STEP*12 + 24, max(REST + 14, l)); len = m - 14; pull = CGPoint(x: rootX + dx/l*m, y: ry + dy/l*m)
@@ -426,7 +557,7 @@ final class NotchView: NSView, NSDraggingSource {
         let p = at(e); mouse = p
         if pull != nil { let m = pulled, moved = hypot(p.x - pullFrom.x, p.y - pullFrom.y); release(m, moved: moved); return }
         if let s = taken { taken = nil; NSWorkspace.shared.open(s.url); return }
-        if let z = zones.last(where: { $0.box.contains(p) }) { if z.id == down { z.act() } } else if mode == .idle, inBody(p) { inSince = 0; go(.open) }
+        if let z = zones.last(where: { $0.box.contains(p) }) { let d = down; down = nil; if z.id == d { z.act() }; if d != nil, mode == .music || mode == .open { draw(mode) } } else if mode == .idle, inBody(p) { inSince = 0; go(home) }
         down = nil
     }
     func release(_ m: Int, moved: CGFloat) {
@@ -532,6 +663,7 @@ final class NotchView: NSView, NSDraggingSource {
     /// A small sign of life now and then: a blink, a look around, a swing of the tail.
     func fidget() {
         let t = now(); guard mode == .idle, visible() else { return }
+        if playing { return }
         if t - stir > 25 { if mood != .sleep { wake() }; return }
         shutAt = t; if t - stir > 4, !calm { glance = CGPoint(x: [0, -6, 6, 4][Int.random(in: 0..<4)], y: [0, 0, 3][Int.random(in: 0..<3)]); glanceEnd = t + 1.6; wake(after: 1.65) }
         if look.tail, !calm, Int.random(in: 0..<3) == 0 { sway = 1 }
@@ -541,7 +673,8 @@ final class NotchView: NSView, NSDraggingSource {
     // MARK: for VoiceOver
     override func isAccessibilityElement() -> Bool { false }
     override func accessibilityChildren() -> [Any]? {
-        var list = mode == .idle ? [Zone(id: "body", name: "Notch, battery \(battery.level) percent, \(battery.statusLine)", box: CGRect(x: C - nl.t, y: 0, width: nl.t + nr.t, height: nh.t)) { [weak self] in guard let self else { return }; self.pin = self.now() + 8; self.go(.open) }] : zones
+        var list = mode == .idle ? [Zone(id: "body", name: "Notch, battery \(battery.level) percent, \(battery.statusLine)", box: CGRect(x: C - nl.t, y: 0, width: nl.t + nr.t, height: nh.t)) { [weak self] in guard let self else { return }; self.pin = self.now() + 8; self.go(self.home) }] : zones
+        if mode == .music, let s = song { list.insert(Zone(id: "text", name: s.artist.isEmpty ? s.title : s.title + ", " + s.artist, box: CGRect(x: C - 78, y: 80, width: 330, height: 70)) {}, at: 0) }
         if mode == .open { list.insert(Zone(id: "text", name: headline.0 + ". " + headline.1, box: CGRect(x: C - 214, y: 66, width: 420, height: 66)) {}, at: 0) }
         return list.map { z in let e = Spot(z.act); e.setAccessibilityParent(self); e.setAccessibilityRole(z.id == "text" ? .staticText : .button); e.setAccessibilityLabel(z.name); if let on = z.on { e.setAccessibilityValue(on ? "On" : "Off") }; e.setAccessibilityFrameInParentSpace(CGRect(x: z.box.minX*K, y: bounds.height - z.box.maxY*K, width: z.box.width*K, height: z.box.height*K)); return e }
     }

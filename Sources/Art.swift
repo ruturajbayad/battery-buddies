@@ -25,6 +25,24 @@ enum Art {
     static func lines(_ s: String, _ room: CGFloat, _ size: CGFloat, _ w: NSFont.Weight = .medium) -> [String] {
         s.split(separator: " ").reduce(into: [String]()) { l, word in if let e = l.last, wide(e + " " + word, size, w) <= room { l[l.count - 1] = e + " " + word } else { l.append(String(word)) } }
     }
+    /// A record with the song's cover as its label, or a pair of eyes when there is no cover.
+    static func record(_ r: CGFloat, _ cover: CGImage?, _ scale: CGFloat) -> CGImage? {
+        image(CGSize(width: r*2, height: r*2), scale: scale) { c in
+            let ring = { (q: CGFloat, w: CGFloat, k: CGColor) in c.setStrokeColor(k); c.setLineWidth(w); c.strokeEllipse(in: CGRect(x: r - q, y: r - q, width: q*2, height: q*2)) }, label = r*0.62, box = CGRect(x: r - label, y: r - label, width: label*2, height: label*2)
+            c.O(r, r, r, rgb(0x232226)); ring(r - 0.6, 1.2, rgb(0x49464c)); for q in stride(from: label + 2.6, to: r - 2, by: 2.3) { ring(q, 0.8, rgb(0x343238)) }
+            c.saveGState(); c.addEllipse(in: box); c.clip()
+            if let i = cover { let w = CGFloat(i.width), h = CGFloat(i.height), k = label*2/min(w, h); c.picture(i, CGRect(x: r - w*k/2, y: r - h*k/2, width: w*k, height: h*k)) }
+            else { c.setFillColor(rgb(0xff7a2b)); c.fill(box); for x in [-7, 7] as [CGFloat] { c.R(r + x - 2.6, r - 11, 5.2, 11, 2.6, warm) } }
+            c.restoreGState(); ring(label, 1, rgb(0x000000, 0.45)); c.O(r, r, 2.6, ink); ring(2.6, 0.8, rgb(0xffffff, 0.35))
+        }
+    }
+    /// The light on it, which stays put while the record turns.
+    static func shine(_ r: CGFloat, _ scale: CGFloat) -> CGImage? {
+        image(CGSize(width: r*2, height: r*2), scale: scale) { c in
+            c.addEllipse(in: CGRect(x: 1.2, y: 1.2, width: r*2 - 2.4, height: r*2 - 2.4)); c.addEllipse(in: CGRect(x: r*0.38, y: r*0.38, width: r*1.24, height: r*1.24)); c.clip(using: .evenOdd); c.setShouldAntialias(false)
+            for i in 0..<360 { let a = CGFloat(i) * .pi/180, u = cos(a + 0.9), v = pow(u*u, 9)*0.2; if v < 0.004 { continue }; c.setFillColor(rgb(0xffffff, v)); c.move(to: CGPoint(x: r, y: r)); c.addLine(to: CGPoint(x: r + cos(a)*r*1.1, y: r + sin(a)*r*1.1)); let e = a + .pi/180; c.addLine(to: CGPoint(x: r + cos(e)*r*1.1, y: r + sin(e)*r*1.1)); c.closePath(); c.fillPath() }
+        }
+    }
     enum Side { case left, middle, right }
     fileprivate static func line(_ s: String, _ size: CGFloat, _ w: NSFont.Weight, _ c: CGColor, _ k: CGFloat?) -> CTLine { text(s, size, w, c, k) }
 }

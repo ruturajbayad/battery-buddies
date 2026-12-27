@@ -1,7 +1,6 @@
-2.2
-The notch has eyes and a tail: see how long your battery lasts, set a timer, and drop files on it.
-A steadier time left, with an explanation of where it comes from.
-Slide one finger along the trackpad's edges for volume and brightness. Switch it on in Settings.
-Clean your keyboard from the notch: the keys are ignored for a minute while you wipe them.
-Switches in Settings are no longer cut off by the scroll bar.
-Updates now come through Sparkle.
+2.3
+Music in your notch: the eyes put on headphones when Spotify or Apple Music plays, in the colours of the song's cover.
+Open the notch to see the song, and pause, skip or go back.
+The notch opens and closes faster and more smoothly.
+A plain explanation before macOS asks for the keyboard cleaning permission.
+To show a cover, the app now asks Spotify for the picture of the song you're playing. It sends no login and no cookies.

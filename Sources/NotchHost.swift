@@ -19,7 +19,13 @@ final class NotchHost {
         view.onClean = { [weak self] in
             self?.view.close(); let c = Cleaner.shared; c.start(); guard let n = c.note else { return }
             // it didn't start: say why, right here
-            self?.view.say(.init(title: c.needsAccess ? "Cleaning needs your OK once" : "The keyboard stays on", text: n, mood: .wide, button: c.needsAccess ? "Open Settings" : nil) { self?.view.close(); c.askAccess() }, for: 12)
+            self?.view.say(.init(title: c.needsAccess ? "Cleaning needs your OK once" : "The keyboard stays on", text: n, mood: .wide, button: c.needsAccess ? "Allow…" : nil) { self?.view.close(); c.askAccess() }, for: 12)
+        }
+        view.onMusic = { Music.shared.press($0) }
+        Music.shared.changed = { [weak self] in guard let v = self?.view else { return }; let m = Music.shared; v.cover = m.cover; v.song = m.song; if v.mode == .open || v.mode == .music || m.song?.playing == true { m.wantCover() } }
+        Music.shared.trouble = { [weak self] t in
+            guard case .refused(let a) = t else { return }
+            self?.view.close(); self?.view.say(.init(title: "\(a.name) needs your OK once", text: "Allow it under Automation in Settings.", mood: .wide, button: "Open Settings") { self?.view.close(); NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!) }, for: 12)
         }
         view.onFull = { [weak self] in self?.place() }
         view.onHide = { [weak self] in self?.model.notch = false }
@@ -73,12 +79,12 @@ final class NotchHost {
         repeating(5, 2) { [weak self] in self?.view.fidget() }
         repeating(1.5, 0.5) { [weak self] in self?.follow() }
         repeating(30, 5) { [weak self] in self?.minute() }
-        Day.shared.start(); feed(); minute()
+        Day.shared.start(); Music.shared.start(); feed(); minute()
     }
     private func stop() {
         guard on else { return }; on = false
         for m in monitors { NSEvent.removeMonitor(m) }; monitors = []; for t in timers { t.invalidate() }; timers = []
-        view.rest(); panel?.orderOut(nil); StayAwake.shared.set(false); Energy.shared.forget()
+        view.rest(); panel?.orderOut(nil); StayAwake.shared.set(false); Energy.shared.forget(); Music.shared.stop()
     }
     private func repeating(_ s: Double, _ slack: Double, _ f: @escaping () -> Void) { let t = Timer(timeInterval: s, repeats: true) { _ in f() }; t.tolerance = slack; RunLoop.main.add(t, forMode: .common); timers.append(t) }
 
@@ -104,8 +110,10 @@ final class NotchHost {
         v.battery = b; v.hog = Energy.shared.hog(b); v.drawAll(); v.wake()
     }
     private func opened() {
-        Day.shared.look(); Energy.shared.sample(); feed()
-        if Energy.shared.span < 5 { DispatchQueue.main.asyncAfter(deadline: .now() + 5.2) { [weak self] in if self?.view.mode == .open { Energy.shared.sample(); self?.feed() } } }
+        Music.shared.wantCover()
+        // the slower looks wait until the notch has finished opening, so nothing holds up the movement
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in guard let self, self.view.mode != .idle else { return }; Day.shared.look(); Energy.shared.sample(); self.feed() }
+        if Energy.shared.span < 5 { DispatchQueue.main.asyncAfter(deadline: .now() + 5.2) { [weak self] in if let m = self?.view.mode, m == .open || m == .music { Energy.shared.sample(); self?.feed() } } }
     }
     private func minute() {
         let b = model.battery

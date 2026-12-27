@@ -19,6 +19,9 @@ Two battery icons? Open the pop-up, then **Settings → Hide Apple's battery ico
 
 - **56 characters** in pixel, dithered, dotted, glass and hand-drawn styles. Each one reacts to your charge, to charging and to a low battery.
 - **A notch with eyes** (MacBooks with a notch). Hover it to see how long you'll last and which app uses the most. Pull its tail to set a timer, or drop files on it to keep them at hand. **Settings → Eyes and tail on the notch** turns it off.
+- **Music in the notch.** While Spotify or Apple Music plays, the eyes wear headphones in the colours of the song's cover. Open the notch to see the song and pause, skip or go back.
+- **Trackpad edges.** Slide one finger along the right edge for volume and the left edge for brightness. Switch it on in **Settings**.
+- **Clean your keyboard.** The keys are ignored for up to a minute while you wipe them.
 - **Time left** comes from what your battery really lost over about the last hour, so it doesn't jump with every busy minute. It's an estimate: a video call, a game or a brighter screen makes it drop. Click the ⓘ next to the time to see how it was measured.
 - **Battery Saver** switches your Mac's Low Power Mode on or off.
 - **Lid closed** keeps your Mac working when you shut it. It stops under 15% or if the Mac gets hot.
@@ -31,6 +34,14 @@ Updates come through [Sparkle](https://sparkle-project.org) 2.10.0. The app read
 ## Permissions
 
 The two switches ask for your Mac password the first time. That adds a rule in `/etc/sudoers.d/batterybuddies` which allows six exact `pmset` commands and nothing else. **Settings → Ask every time** removes it.
+
+**Cleaning the keyboard** needs Accessibility, which macOS 27 calls *System & App Protection Override*. It is used only while you clean, to ignore the keys. What you type is never saved or sent.
+
+**The music buttons** need your OK once for Spotify and once for Apple Music (Automation). Showing the song needs no permission.
+
+## Privacy
+
+No tracking and no account. By itself the app goes online for two things: to look for updates, and to fetch the cover of the Spotify song that is playing from Spotify, without cookies or a login. Apple Music covers come from the Music app on your Mac.
 
 ## Build it yourself
 

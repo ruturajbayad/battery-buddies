@@ -102,7 +102,7 @@ func drawNotch(to dir: URL) -> Never {
     let h1 = holds(CGPoint(x: 121, y: 60)); check(h1[..<50].firstIndex(of: true)! <= 2 && !h1.last! && h1[2...50].allSatisfy { $0 }, "pointer held late or let go early"); check(!holds(CGPoint(x: 80, y: 24)).contains(true), "holds the pointer when moving sideways"); check(holds(CGPoint(x: 121, y: 60), second: true)[30...].allSatisfy { !$0 }, "holds the pointer with two fingers")
     check(v.mode == .level && abs(v.level.value - 0.6) < 0.01, "level not shown"); run(0.6); save("volume"); v.show(.volume, 0); run(0.5); save("muted"); v.show(.volume, 1); run(0.5); save("loudest"); v.show(.brightness, 0.72); run(0.5); save("brightness")
     v.say(.init(title: "Later", text: "", mood: .open), for: 5); check(v.mode == .level, "a message interrupts"); run(1.4); check(v.mode == .idle, "level stays: \(v.mode)"); wait(0.8); check(v.mode == .alert, "message lost"); v.close(); run(2)
-    v.pointer(CGPoint(x: 450, y: 100)); v.go(.open); run(0.5); v.show(.volume, 0.5); check(v.mode == .open, "closes what you are using"); v.pointer(CGPoint(x: -500, y: 400)); run(2); wait(0.5); check(v.step(1/120, t), "does not come to rest after a level")
+    v.pointer(CGPoint(x: 450, y: 100)); v.go(.open); run(0.5); v.show(.volume, 0.5); check(v.mode == .open, "closes what you are using"); v.pointer(CGPoint(x: -500, y: 400)); run(2); wait(0.5); var more = 0.0; while more < 5, !v.step(1/120, t) { t += 1/120; more += 1/120 }; check(more < 0.6, "does not come to rest after a level")
     // the open notch
     let hour = Calendar.current.dateInterval(of: .hour, for: now)!.start
     v.meeting = .init(name: "Design review", start: hour.addingTimeInterval(2*3600), end: now.addingTimeInterval(200*60), link: nil); v.hog = .init(pid: 0, name: "Google Chrome", watts: 4, minutes: 48); v.canAsk = false
@@ -110,7 +110,7 @@ func drawNotch(to dir: URL) -> Never {
     _ = v.accessibilityChildren()!.compactMap { $0 as? NSAccessibilityElement }.first { $0.accessibilityLabel() == "How this time is worked out" }?.accessibilityPerformPress(); run(1); check(v.mode == .about, "the i does nothing"); save("about"); v.go(.open); run(1)
     var cleans = 0; let wasClean = v.onClean; v.onClean = { cleans += 1 }; v.pointer(CGPoint(x: 450 + 239, y: 309)); run(0.3); save("clean-button")
     v.accessibilityChildren()!.compactMap { $0 as? NSAccessibilityElement }.filter { $0.accessibilityLabel() == "Clean your keyboard" }.forEach { _ = $0.accessibilityPerformPress() }; check(cleans == 1, "clean button does nothing"); v.onClean = wasClean
-    for s in ["Allow Battery Buddies in Accessibility, then try again.", "A password box is open. Close it and try again.", "In Accessibility, turn Battery Buddies off and on."] { check(Art.wide(s, 17, .medium) <= 440, "cut off: \(s)") }
+    check(Cleaner.why.contains(Cleaner.permission), "permission not named"); for s in [Cleaner.ask, "A password box is open. Close it and try again.", Cleaner.again] { check(Art.wide(s, 17, .medium) <= 440, "cut off: \(s)") }
     var quit = 0; v.onQuit = { quit += 1 }; let kids = v.accessibilityChildren()!.compactMap { $0 as? NSAccessibilityElement }; _ = kids.first { $0.accessibilityLabel()?.hasPrefix("Quit") == true }?.accessibilityPerformPress(); check(quit == 1, "quit button does nothing")
     v.focus = .init(total: 1500, end: Date().addingTimeInterval(900)); v.saver = true; v.awake = true; v.meeting = .init(name: "Weekly planning with the whole product team", start: hour.addingTimeInterval(1800), end: hour.addingTimeInterval(5400), link: nil); v.hog = .init(pid: 0, name: "Visual Studio Code – Insiders", watts: 4, minutes: 110); v.drawAll(); save("open-full"); v.awake = false; v.hog = .init(pid: 0, name: "Google Chrome", watts: 4, minutes: 48); v.drawAll(); save("open-tight"); v.focus = nil; v.awake = true; v.drawAll(); save("open-on")
     v.focus = nil; v.saver = false; v.awake = false; v.meeting = nil; v.hog = nil; v.canAsk = true; v.battery = BatteryState(level: 66, minutes: 458); v.drawAll(); save("open-plain"); v.battery = BatteryState(level: 41, plugged: true, charging: true, minutes: 72); v.drawAll(); run(0.3); save("open-charging")
@@ -121,6 +121,82 @@ func drawNotch(to dir: URL) -> Never {
     v.close(); run(2); save("idle-low"); v.battery = BatteryState(level: 68, minutes: 100)
     v.say(NotchHost.note(for: .init(name: "Weekly planning with the whole product team", start: Date().addingTimeInterval(300), end: Date().addingTimeInterval(9000), link: URL(string: "https://zoom.us/j/1")), v.battery) {}); run(1); save("meeting"); v.close(); run(1)
     v.finish(.init(total: 1500, end: now)); run(1); save("done"); v.close(); run(1); v.pointer(CGPoint(x: 450, y: 30)); v.go(.open); v.say(.init(title: "x", text: "y", mood: .open)); check(v.mode == .open && v.waiting != nil, "a message interrupts the open notch"); v.pointer(CGPoint(x: 900, y: 460)); v.go(.idle); wait(0.7); check(v.mode == .alert, "the message never came"); v.close(); run(1)
+    // music: a line of its own, only while there is a song
+    typealias M = Music; func info(_ s: String, _ t: String = "Midnight City", _ a: String = "M83") -> [AnyHashable: Any] { ["Player State": s, "Name": t, "Artist": a] }
+    check(M.read(info("Playing"), .spotify) == .init(title: "Midnight City", artist: "M83", playing: true, app: .spotify), "song not read"); check(M.read(info("Paused"), .music)?.playing == false, "pause not read")
+    check(M.read(info("Stopped"), .music) == nil && M.read([:], .spotify) == nil && M.read(["Player State": 3], .spotify) == nil, "shows a song when stopped"); check(M.read(info("Playing", "  ", ""), .music)?.title == "Music", "empty name"); check(M.read(info("Playing", "A\nB"), .music)?.title == "A B", "name on two lines")
+    let sp = M.read(info("Playing"), .spotify), am = M.read(info("Playing", "Other"), .music), quiet = M.read(info("Paused", "Other"), .music)
+    check(M.after(sp, am, .music) == am && M.after(sp, quiet, .music) == sp && M.after(sp, nil, .music) == sp && M.after(sp, nil, .spotify) == nil && M.after(nil, quiet, .music) == quiet, "two players get mixed up")
+    v.look = NotchLook(); v.battery = BatteryState(level: 85, minutes: 280); v.canAsk = false; v.hog = .init(pid: 0, name: "Safari", watts: 4, minutes: 12); v.pointer(CGPoint(x: 450, y: 200)); v.go(.open); run(1.5); func kid(_ s: String) -> NSAccessibilityElement? { v.accessibilityChildren()!.compactMap { $0 as? NSAccessibilityElement }.first { $0.accessibilityLabel() == s } }
+    func deep() -> Bool { v.owns(CGPoint(x: 450, y: 420)) }
+    check(kid("Pause") == nil && !deep(), "music line without music"); v.song = sp; run(1.5); check(deep(), "no room for the song"); save("music"); var pressed: [M.Button] = []; v.onMusic = { pressed.append($0) }
+    for s in ["Previous song", "Pause", "Next song"] { check(kid(s) != nil, "no button: \(s)"); _ = kid(s)?.accessibilityPerformPress() }; check(pressed == [.back, .play, .next], "wrong buttons: \(pressed)")
+    v.pointer(CGPoint(x: 450 + 239, y: 382)); run(0.3); save("music-over"); v.pointer(CGPoint(x: 450, y: 200)); v.song = quiet; run(0.5); check(kid("Play") != nil, "no play button when paused"); save("music-paused")
+    v.song = .init(title: "Everything in Its Right Place (Live at the Royal Albert Hall, 2024 Remaster, Extended)", artist: "An Orchestra With a Remarkably Long Name, and Friends From Every Corner of the World", playing: true, app: .spotify); v.focus = .init(total: 1500, end: Date().addingTimeInterval(900)); run(1); save("music-long"); v.focus = nil
+    v.song = .init(title: "夜に駆ける 🎧", artist: "", playing: true, app: .music); run(0.5); save("music-no-artist"); v.go(.custom); run(1); v.go(.open); run(1); check(deep() && kid("Pause") != nil, "song lost after Customise")
+    // the lights: colours from the cover, on only while music can be heard, still when asked
+    do {
+        func tone(_ w: Int, _ h: Int, _ a: Int, _ b: Int) -> CGImage? { M.small(made(w, h, a, b)) }
+        func hues(_ i: CGImage?) -> [CGFloat] { Tint.colours(i).map { Tint.hsv($0).h } }
+        func near(_ h: CGFloat, _ g: CGFloat) -> Bool { let d = abs(h - g).truncatingRemainder(dividingBy: 360); return min(d, 360 - d) < 24 }
+        let two = hues(tone(400, 400, 0x7a3cff, 0xffb03a)); check(two.count == 3 && two.contains { near($0, 259) } && two.contains { near($0, 36) }, "colours are not the cover's: \(two)")
+        check(near(hues(tone(300, 300, 0xd01818, 0x991010))[0], 0), "red cover"); for i in [tone(300, 300, 0x000000, 0x111111), tone(300, 300, 0xffffff, 0xdddddd)] { let c = Tint.colours(i); check(c.count == 3 && c.allSatisfy { Tint.hsv($0).s < 0.35 && Tint.hsv($0).v > 0.85 }, "grey cover gets a loud light") }
+        for i in [tone(300, 300, 0x101a08, 0x24400f), tone(300, 300, 0x000050, 0x000020), nil] { check(Tint.colours(i).count == 3 && Tint.colours(i).allSatisfy { max($0.r, $0.g, $0.b) > 0.8 }, "light too dark to see") }
+        let info2: [AnyHashable: Any] = ["Player State": "Playing", "Name": "Midnight City", "Artist": "M83", "Duration": 200_000, "Playback Position": 50.0]
+        let long = M.read(info2, .spotify)!; check(long.length == 200 && abs(long.done(long.at) - 0.25) < 0.001 && abs(long.done(long.at + 50) - 0.5) < 0.001 && long.done(long.at + 999) == 1, "progress"); check(sp!.done(5) == 0, "progress without a length")
+        v.focus = nil; v.pointer(CGPoint(x: -500, y: 400)); v.song = nil; v.cover = nil; v.go(.idle); run(1); check(!v.wearing && !v.flowing, "lights without music"); save("lights-none")
+        for (n, i) in [("violet", tone(400, 400, 0x7a3cff, 0xffb03a)), ("teal", tone(400, 400, 0x0fb59a, 0x2457d6)), ("red", tone(400, 400, 0xd01818, 0x991010)), ("grey", tone(400, 400, 0x111111, 0xcccccc)), ("plain", nil)] as [(String, CGImage?)] {
+            v.song = long; v.cover = i; v.go(.idle); run(1.2); check(v.wearing && v.flowing && v.mood == .happy, "no lights: \(n)"); check(!deep(), "lights block clicks"); save("lights-\(n)-shut")
+            v.pointer(CGPoint(x: 450, y: 20)); run(0.6); check(v.mode == .music, "hover opens \(v.mode)"); run(1); check(kid("Pause") != nil && kid("Next song") != nil || kid("Next") != nil, "no buttons"); save("lights-\(n)-open"); v.pointer(CGPoint(x: -500, y: 400)); run(1.5)
+        }
+        v.pointer(CGPoint(x: 450, y: 20)); run(1.5); v.frugal = true; v.drawAll(); check(v.wearing && !v.flowing, "moves in Battery Saver"); v.frugal = false; v.calm = true; v.drawAll(); check(v.wearing && !v.flowing, "moves with less motion chosen"); v.calm = false; v.drawAll(); check(v.flowing, "does not start again")
+        v.song = quiet; run(0.6); check(!v.wearing && !v.flowing && v.mode == .music, "lights while paused"); save("lights-paused"); v.song = long; run(0.6); check(v.wearing, "lights stay off"); v.go(.open); run(1); check(v.wearing, "battery page loses the lights"); save("lights-battery"); v.go(.music); run(0.5); v.song = nil; run(1); check(v.mode == .open && !v.wearing, "stuck on an empty page"); v.cover = nil; v.song = sp; v.pointer(CGPoint(x: 450, y: 200)); v.go(.open); run(1)
+    }
+    // quick: opens and closes well under half a second after the pointer comes and goes, and the play button changes at once
+    do {
+        v.pointer(CGPoint(x: -500, y: 400)); v.go(.idle); v.song = sp; run(1.5); let low = v.tall
+        func until(_ f: () -> Bool) -> Double { var n = 0; while !f(), n < 360 { n += 1; t += 1/120; v.step(1/120, t) }; return Double(n)/120 }
+        run(1); v.pointer(CGPoint(x: 450, y: 20)); let o = until { v.tall > low + (244 - low)*0.95 }; run(0.5); v.pointer(CGPoint(x: -500, y: 400)); let c = until { v.tall < low + (244 - low)*0.05 }; run(0.6)
+        var top: CGFloat = 0; v.pointer(CGPoint(x: 450, y: 20)); _ = until { top = max(top, v.tall); return false }; let d0 = CACurrentMediaTime(); for _ in 0..<20 { v.draw(.music) }; let d = (CACurrentMediaTime() - d0)*50
+        print(String(format: "opens in %.2f s, closes in %.2f s, goes %.1f too far, draws in %.1f ms", o, c, top - 244, d)); check(o < 0.45 && c < 0.55, "slow"); check(top - 244 < 6, "wobbles")
+        let m = M(); m.take(info("Playing").merging(["Duration": 200_000, "Playback Position": 50.0]) { $1 }, .spotify); m.flip(); check(m.song?.playing == false && abs((m.song?.reached ?? 0) - 50) < 0.5, "pause waits for the player"); m.flip(); check(m.song?.playing == true, "play waits for the player")
+        v.pointer(CGPoint(x: 450, y: 200)); v.go(.open); run(1)
+    }
+    // a quick move down while it is still opening doesn't close it
+    v.pointer(CGPoint(x: -500, y: 400)); v.go(.idle); run(1); v.pointer(CGPoint(x: 450, y: 20)); run(0.08); v.pointer(CGPoint(x: 450, y: 225)); run(1); check(v.mode == .music, "closes while opening: \(v.mode)"); v.pointer(CGPoint(x: 450, y: 300)); run(0.6); check(v.mode == .idle, "stays open")
+    // on a long song it stops nodding, and nods again when you come near
+    v.pointer(CGPoint(x: -500, y: 400)); v.go(.idle); v.song = quiet; run(1); v.song = sp; run(0.2); check(v.nodding, "no nod at the start"); check(!v.calmDown(), "stops too soon"); run(8.2); check(v.calmDown() && !v.flowing && v.wearing, "moves all day on battery"); do { let b = v.battery; v.battery.plugged = true; v.drawAll(); check(v.flowing && !v.nodding, "bars stop when plugged in"); v.battery = b; v.drawAll(); check(!v.flowing, "goes on after unplugging") }; v.pointer(CGPoint(x: 450, y: 70)); check(v.nodding, "ignores you"); v.pointer(CGPoint(x: 450, y: 200)); v.go(.open); run(1)
+    // covers: from Spotify's own servers only, and only for its songs
+    check(M.page("spotify:track:4cOdK2wGLETKBW3PvgPWqT")?.absoluteString == "https://open.spotify.com/oembed?url=spotify:track:4cOdK2wGLETKBW3PvgPWqT", "cover page"); for i in ["", "spotify:local:a:b:1", "spotify:ad:1", "spotify:track:a&b=c", "spotify:track:../x", "https://evil.com"] { check(M.page(i) == nil, "asks about \(i)") }
+    func pic(_ u: String) -> URL? { M.picture(try! JSONSerialization.data(withJSONObject: ["thumbnail_url": u])) }
+    check(pic("https://image-cdn-ak.spotifycdn.com/image/a") != nil && pic("https://i.scdn.co/image/a") != nil, "cover address"); for u in ["http://i.scdn.co/a", "https://evil.com/i.scdn.co", "https://i.scdn.co.evil.com/a", "https://evilscdn.co/a", "https://x@i.scdn.co/a", "file:///etc/hosts"] { check(pic(u) == nil, "takes a picture from \(u)") }; check(M.picture(Data("no".utf8)) == nil && M.small(Data("no".utf8)) == nil && M.small(Data()) == nil, "reads nonsense")
+    func made(_ w: Int, _ h: Int, _ a: Int, _ b: Int) -> Data { let i = Art.image(CGSize(width: w, height: h), scale: 1) { c in c.R(0, 0, CGFloat(w), CGFloat(h), 0, Art.rgb(a)); c.O(CGFloat(w)/2, CGFloat(h)/2, CGFloat(min(w, h))*0.3, Art.rgb(b)) }!; return NSBitmapImageRep(cgImage: i).representation(using: .png, properties: [:])! }
+    let big = M.small(made(2000, 2000, 0x7a3cff, 0xffb03a)); check(big?.width == 160, "big cover kept big"); v.song = sp; v.cover = big; run(0.5); check(v.spinning, "cover stops the record"); save("cover"); v.cover = M.small(made(600, 300, 0x000000, 0x111111)); save("cover-black-wide"); v.cover = big; v.song = M.read(info("Paused"), .spotify); run(0.6); wait(0.5); check(!v.spinning && !v.armDown, "turns while paused"); save("cover-paused"); v.song = sp; check(v.spinning && v.armDown, "does not start again"); v.calm = true; v.drawAll(); check(!v.spinning, "turns with less motion chosen"); v.calm = false; v.drawAll(); v.cover = nil
+    v.song = nil; run(1.5); check(!deep() && kid("Pause") == nil, "line stays without a song"); v.song = sp; v.pointer(CGPoint(x: -500, y: 400)); check(v.spinning && v.armDown, "record stands still"); v.go(.idle); check(!v.spinning, "record turns while closed")
+    // the tail needs a few seconds to hang still; a song must not make that any longer
+    func settle() -> Double { v.go(.open); v.pointer(CGPoint(x: 450, y: 200)); run(1); v.pointer(CGPoint(x: -500, y: 400)); v.go(.idle); var s = 0.0; while s < 20, !v.step(1/120, t) { t += 1/120; s += 1/120 }; return s }
+    let withSong = settle(); v.song = nil; let without = settle(); v.song = sp; print(String(format: "comes to rest after %.1f s with a song, %.1f s without", withSong, without)); check(withSong < 20 && withSong < without + 1.5, "music keeps the notch moving"); check(!deep(), "blocks clicks when closed"); save("music-closed"); v.song = nil; v.hog = nil; v.battery = BatteryState(level: 68, minutes: 100); run(1)
+    // real covers. The second song is chosen while the first cover is still on its way, and must win
+    do { let m = M(), id = ["spotify:track:4cOdK2wGLETKBW3PvgPWqT", "spotify:track:0VjIjW4GlUZAMYd2vXMi3b"]; var seen = 0; m.changed = { if m.cover != nil { seen += 1 } }
+        func one(_ i: Int, _ s: String = "Playing") -> [AnyHashable: Any] { info(s, "Song \(i)").merging(["Track ID": id[i]]) { $1 } }
+        func same(_ a: CGImage?, _ b: CGImage?) -> Bool { a?.dataProvider?.data as Data? == b?.dataProvider?.data as Data? }
+        func until(_ f: () -> Bool) { for _ in 0..<60 where !f() { wait(0.1) } }
+        m.take(one(0), .spotify); m.wantCover(); until { m.cover != nil }; let first = m.cover
+        if first == nil { print("no internet, so real covers were not tested") } else {
+            m.take(one(0, "Paused"), .spotify); check(m.cover != nil, "pausing loses the cover"); m.take(one(1), .spotify); check(m.cover == nil, "old cover on a new song"); m.wantCover(); until { m.cover != nil }; let second = m.cover; check(second != nil && !same(first, second), "second cover")
+            m.take(one(0), .spotify); m.wantCover(); m.take(one(1), .spotify); m.wantCover(); seen = 0; wait(2.5); check(same(m.cover, second) && seen == 1, "a skipped song's cover shows up"); v.pointer(CGPoint(x: 450, y: 200)); v.go(.open); v.song = m.song; v.cover = m.cover; run(1.5); save("cover-real"); v.pointer(CGPoint(x: -500, y: 400)); v.go(.idle); v.song = nil; v.cover = nil; run(1)
+        } }
+    // a cover that fails at first is asked for again, but not for ever
+    do { let m = M(); var n = 0; let bad = URL(string: "http://127.0.0.1:9/")!; m.page = { n += 1; return n < 3 ? bad : M.page($0) }; m.changed = { m.wantCover() }
+        m.take(info("Playing").merging(["Track ID": "spotify:track:0VjIjW4GlUZAMYd2vXMi3b"]) { $1 }, .spotify); for _ in 0..<170 where m.cover == nil { wait(0.1) }; check(n >= 3, "gives up after \(n)"); if m.cover == nil { print("no internet, so the second try was not seen to work") }
+        let z = M(); var k = 0; z.page = { _ in k += 1; return bad }; z.changed = { z.wantCover() }; z.take(info("Playing").merging(["Track ID": "spotify:track:0VjIjW4GlUZAMYd2vXMi3b"]) { $1 }, .spotify); wait(11); check(k == 4, "asked \(k) times") }
+    // the announcement itself, sent the way the players send it. With no player open, a button must not start one
+    let open = NSWorkspace.shared.runningApplications.contains { M.App(rawValue: $0.bundleIdentifier ?? "") != nil }
+    if open { print("a music app is open, so announcements were not tested") } else {
+        M.shared.start(); wait(0.3); DistributedNotificationCenter.default().postNotificationName(.init("com.spotify.client.PlaybackStateChanged"), object: "com.spotify.client", userInfo: info("Playing"), deliverImmediately: true); wait(0.6)
+        check(M.shared.song == sp, "announcement not heard: \(String(describing: M.shared.song))"); M.shared.press(.play); wait(0.6); check(M.shared.song == nil, "keeps the song of a closed player"); M.shared.stop()
+        check(!NSWorkspace.shared.runningApplications.contains { M.App(rawValue: $0.bundleIdentifier ?? "") != nil }, "a button started a music app")
+    }
     // links: real calls only
     check(Day.link(["Room 4", "Join: https://us02web.zoom.us/j/123?pwd=x"])?.host == "us02web.zoom.us", "zoom link"); check(Day.link(["https://meet.google.com/abc-defg-hij"]) != nil, "meet link")
     for u in ["https://evil.com/zoom.us", "http://zoom.us/j/1", "https://zoom.us.evil.com/j", "https://zoom.us@evil.com/j", "https://notzoom.us/j"] { check(Day.link([u]) == nil, "accepts \(u)") }

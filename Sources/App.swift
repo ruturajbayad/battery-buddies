@@ -92,7 +92,7 @@ final class LoginItem: ObservableObject {
 final class Overlay: NSPanel {
     init(_ v: NSView, level: NSWindow.Level, clickThrough: Bool) {
         super.init(contentRect: v.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        isOpaque = false; backgroundColor = .clear; hasShadow = false; self.level = level; ignoresMouseEvents = clickThrough
+        isOpaque = false; backgroundColor = .clear; hasShadow = false; self.level = AppDelegate.notchOnly ? .init(level.rawValue + 1) : level; ignoresMouseEvents = clickThrough
         isMovableByWindowBackground = !clickThrough; hidesOnDeactivate = false; isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]; contentView = v
     }

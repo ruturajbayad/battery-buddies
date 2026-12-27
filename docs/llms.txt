@@ -29,7 +29,15 @@ Any Mac with macOS 13 Ventura or later, with an Apple or Intel chip. The eyes an
 
 ### Is it safe to install?
 
-Apple has checked and notarized the app, so it opens like any other. It doesn’t track you, and the only thing it goes online for by itself is to look for updates. It asks for a permission only when a feature needs one.
+Apple has checked and notarized the app, so it opens like any other. It doesn’t track you, and it goes online by itself for only two things: to look for updates, and to fetch the cover of the Spotify song you’re playing from Spotify. It asks for a permission only when a feature needs one.
+
+### Can it control my music?
+
+Yes, on a MacBook with a notch. While Spotify or Apple Music plays, the notch shows the song with buttons to pause, skip and go back. macOS asks you once per app before the buttons work. Song covers for Spotify are fetched from Spotify, so Spotify sees which cover was asked for.
+
+### Why does keyboard cleaning need a permission?
+
+macOS only lets an app ignore your keys if you allow it. The permission is called Accessibility or, on macOS 27, System & App Protection Override. Battery Buddies uses it only while you clean, and never saves or sends what you type. Everything else works without it.
 
 ### Can I hide Apple’s battery icon?
 

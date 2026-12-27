@@ -36,6 +36,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>SUAutomaticallyUpdate</key><true/>
 <key>SUVerifyUpdateBeforeExtraction</key><true/>
 ${EXTRA_PLIST}<key>NSHighResolutionCapable</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>Lets the buttons in the notch play, pause and skip your music. Nothing else is touched.</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>Shows your next meeting in the notch, and whether your battery will last through it. Your calendar never leaves this Mac.</string>
 <key>NSCalendarsUsageDescription</key><string>Shows your next meeting in the notch, and whether your battery will last through it. Your calendar never leaves this Mac.</string>
 </dict></plist>
