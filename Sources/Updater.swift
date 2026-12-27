@@ -1,129 +1,82 @@
 import AppKit
+import Combine
 import Security
+import Sparkle
 
-/// Keeps the app up to date from its GitHub releases: looks once a day, downloads, checks who signed it, swaps itself and reopens.
-/// Only a newer version, of this same app, signed by the same developer, is ever installed.
-final class Updater: ObservableObject {
+/// Updates come through Sparkle. It reads appcast.xml from the GitHub repository, and only installs what was signed with our own
+/// private key and our Developer ID. New versions install by themselves at a quiet moment, or straight away from "Check for Updates…".
+final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     static let shared = Updater()
-    static let feed = URL(string: "https://api.github.com/repos/ruturajbayad/battery-buddies/releases/latest")!
-    @Published var automatic: Bool { didSet { UserDefaults.standard.set(!automatic, forKey: "noAutoUpdate") } }
-    @Published private(set) var status = ""
-    @Published private(set) var busy = false
-    /// The panel is open: wait, so it does not vanish while you use it.
+    @Published var automatic = true { didSet { if automatic != oldValue, started { apply() } } }
+    @Published private(set) var canCheck = false
+    @Published private(set) var last: Date?
+    /// Something is open or running that an update must not interrupt.
     var occupied: () -> Bool = { false }
-    private var timer: Timer?, ready: URL?
+    private var bag = Set<AnyCancellable>(), started = false, ready: (() -> Void)?, timer: Timer?
+    private lazy var controller = SPUStandardUpdaterController(startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+    private let d = UserDefaults.standard
 
     static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0" }
-    private init() { automatic = !UserDefaults.standard.bool(forKey: "noAutoUpdate") }
-
-    /// Looks soon after opening, then every hour whether a day has passed.
-    func start() {
-        guard Self.canUpdate == nil else { return }
-        let tick = { [weak self] in
-            guard let self, self.automatic else { return }
-            if self.ready != nil { self.install(); return }
-            if Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "lastUpdateCheck") > 86_000 { self.check() }
-        }
-        let t = Timer(timeInterval: 3600, repeats: true) { _ in tick() }
-        t.tolerance = 600; RunLoop.main.add(t, forMode: .common); timer = t
-        DispatchQueue.main.asyncAfter(deadline: .now() + 20, execute: tick)
-    }
-
-    // MARK: rules, kept apart so they can be tested
-    /// "2.10" is newer than "2.9". Anything that is not plain numbers is never newer.
-    static func newer(_ a: String, than b: String) -> Bool {
-        let n = { (s: String) -> [Int]? in let p = s.split(separator: ".", omittingEmptySubsequences: false).map { Int($0) }; return p.contains { $0 == nil || $0! < 0 } ? nil : p.map { $0! } }
-        guard let x = n(a), let y = n(b) else { return false }
-        for i in 0..<max(x.count, y.count) { let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0; if l != r { return l > r } }
-        return false
-    }
-    static func parse(_ json: Data) -> (version: String, dmg: URL)? {
-        guard let o = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any], let tag = o["tag_name"] as? String, let files = o["assets"] as? [[String: Any]] else { return nil }
-        // "update.dmg" is the same file under another name, so automatic updates don't count as new downloads on the website
-        for f in files.sorted(by: { a, _ in a["name"] as? String == "update.dmg" }) { if let n = f["name"] as? String, n.hasSuffix(".dmg"), let s = f["browser_download_url"] as? String, let u = URL(string: s), trusted(u) { return (tag.hasPrefix("v") ? String(tag.dropFirst()) : tag, u) } }
-        return nil
-    }
-    static func trusted(_ u: URL) -> Bool { u.scheme == "https" && u.host == "github.com" || u.scheme == "http" && u.host == "127.0.0.1" && testFeed != nil }
-    /// `--feed http://127.0.0.1:…` tries an update from this Mac. The signature is checked all the same.
-    static let testFeed: URL? = {
-        let a = CommandLine.arguments
-        guard let i = a.firstIndex(of: "--feed"), i + 1 < a.count, let u = URL(string: a[i+1]), u.scheme == "http", u.host == "127.0.0.1" else { return nil }
-        return u
-    }()
-    /// The developer team that signed this copy. Nil for copies built at home, which never update themselves.
-    static let team: String? = {
-        var me: SecCode?, still: SecStaticCode?, info: CFDictionary?
-        guard SecCodeCopySelf([], &me) == errSecSuccess, let me, SecCodeCopyStaticCode(me, [], &still) == errSecSuccess, let still,
-              SecCodeCopySigningInformation(still, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-              let t = (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String, signed(Bundle.main.bundleURL, team: t) else { return nil }
-        return t
-    }()
-    /// Whole and unchanged, this same app, and made with this team's Developer ID certificate from Apple.
-    static func signed(_ app: URL, team: String) -> Bool {
-        guard let id = Bundle.main.bundleIdentifier, team.allSatisfy({ $0.isLetter || $0.isNumber }) else { return false }
-        let rule = "identifier \"\(id)\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = \"\(team)\""
-        var code: SecStaticCode?, need: SecRequirement?
-        guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code, SecRequirementCreateWithString(rule as CFString, [], &need) == errSecSuccess else { return false }
-        return SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode), need) == errSecSuccess
-    }
+    static var key: String { Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String ?? "" }
     /// Why this copy can't update itself, in words for the person using it. Nil when it can.
     static let canUpdate: String? = {
         let p = Bundle.main.bundleURL
-        if team == nil { return "This copy was built on this Mac, so it doesn’t update itself." }
+        if team == nil || key.isEmpty { return "This copy was built on this Mac, so it doesn’t update itself." }
         if p.path.contains("/AppTranslocation/") || p.path.hasPrefix("/Volumes/") { return "Move Battery Buddies to Applications to get updates." }
-        if !FileManager.default.isWritableFile(atPath: p.deletingLastPathComponent().path) { return "Updates need a copy in a folder you can change." }
         return nil
     }()
+    /// The developer team that signed this copy.
+    static let team: String? = {
+        var me: SecCode?, still: SecStaticCode?, info: CFDictionary?
+        guard SecCodeCopySelf([], &me) == errSecSuccess, let me, SecCodeCopyStaticCode(me, [], &still) == errSecSuccess, let still,
+              SecCodeCopySigningInformation(still, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess else { return nil }
+        return (info as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
+    }()
 
-    // MARK: doing it
-    func check(byHand: Bool = false) {
-        guard !busy, let team = Self.team, Self.canUpdate == nil else { return }
-        busy = true; status = "Looking for updates…"
-        var r = URLRequest(url: Self.testFeed ?? Self.feed, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
-        r.setValue("BatteryBuddies", forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: r) { d, resp, _ in
-            guard let d, (resp as? HTTPURLResponse)?.statusCode == 200, let new = Self.parse(d) else { return self.end("Couldn’t look for updates. It will try again later.") }
-            DispatchQueue.main.async { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastUpdateCheck") }
-            guard Self.newer(new.version, than: Self.version) else { return self.end("You have the newest version.") }
-            self.say("Getting version \(new.version)…")
-            URLSession.shared.downloadTask(with: new.dmg) { file, resp, _ in
-                guard let file, (resp as? HTTPURLResponse)?.statusCode == 200 else { return self.end("The download didn’t finish. It will try again later.") }
-                guard let app = Self.unpack(file, team: team, version: new.version) else { return self.end("The download didn’t pass its safety check, so it was not installed.") }
-                DispatchQueue.main.async { self.ready = app; self.busy = false; self.status = "Version \(new.version) is ready."; self.install(now: byHand) }
-            }.resume()
-        }.resume()
+    func start() {
+        guard !started, Updater.canUpdate == nil else { return }
+        let u = controller.updater
+        do { try u.start() } catch { NSLog("Updates are off: \(error.localizedDescription)"); return }
+        // someone who switched updates off in an older version keeps them off
+        if d.bool(forKey: "noAutoUpdate") { u.automaticallyChecksForUpdates = false; u.automaticallyDownloadsUpdates = false }; d.removeObject(forKey: "noAutoUpdate")
+        automatic = u.automaticallyChecksForUpdates && u.automaticallyDownloadsUpdates; started = true
+        u.publisher(for: \.canCheckForUpdates).receive(on: DispatchQueue.main).sink { [weak self] in self?.canCheck = $0 }.store(in: &bag)
+        u.publisher(for: \.lastUpdateCheckDate).receive(on: DispatchQueue.main).sink { [weak self] in self?.last = $0 }.store(in: &bag)
+        if Updater.testFeed != nil { u.checkForUpdatesInBackground() }
     }
-    private func say(_ s: String) { DispatchQueue.main.async { self.status = s } }
-    private func end(_ s: String) { DispatchQueue.main.async { self.status = s; self.busy = false } }
+    private func apply() { let u = controller.updater; u.automaticallyChecksForUpdates = automatic; u.automaticallyDownloadsUpdates = automatic }
+    /// Shows Sparkle's window. The app has no Dock icon, so it has to come to the front first.
+    func check() { guard started else { return }; NSApp.activate(ignoringOtherApps: true); controller.checkForUpdates(nil) }
+    var status: String {
+        guard let l = last else { return "" }; let f = RelativeDateTimeFormatter(); f.unitsStyle = .full
+        return Date().timeIntervalSince(l) < 90 ? "Checked just now." : "Checked \(f.localizedString(for: l, relativeTo: Date()))."
+    }
 
-    /// Takes the app out of the disk image, onto the same disk as this one, and checks the copy that will really be used.
-    private static func unpack(_ dmg: URL, team: String, version: String) -> URL? {
-        let fm = FileManager.default, mount = fm.temporaryDirectory.appendingPathComponent("bb-\(UUID().uuidString)")
-        guard (try? fm.createDirectory(at: mount, withIntermediateDirectories: true)) != nil, tool("/usr/bin/hdiutil", ["attach", dmg.path, "-readonly", "-nobrowse", "-noautoopen", "-quiet", "-mountpoint", mount.path]) else { return nil }
-        defer { _ = tool("/usr/bin/hdiutil", ["detach", mount.path, "-force", "-quiet"]); try? fm.removeItem(at: mount) }
-        guard let dir = try? fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: Bundle.main.bundleURL, create: true) else { return nil }
-        let copy = dir.appendingPathComponent("Battery Buddies.app")
-        guard tool("/usr/bin/ditto", [mount.appendingPathComponent("Battery Buddies.app").path, copy.path]), signed(copy, team: team),
-              let v = NSDictionary(contentsOf: copy.appendingPathComponent("Contents/Info.plist"))?["CFBundleShortVersionString"] as? String, v == version, newer(v, than: Self.version) else { try? fm.removeItem(at: dir); return nil }
-        return copy
+    // MARK: choosing the moment
+    private var mustWait: Bool { occupied() || LidAwake.shared.on && LidAwake.flag("AppleClamshellState") }
+    /// This app is never quit, so "install when it quits" would never come. Install as soon as nothing is in the way.
+    func updater(_ u: SPUUpdater, willInstallUpdateOnQuit i: SUAppcastItem, immediateInstallationBlock go: @escaping () -> Void) -> Bool { whenFree(go); return true }
+    func updater(_ u: SPUUpdater, shouldPostponeRelaunchForUpdate i: SUAppcastItem, untilInvokingBlock go: @escaping () -> Void) -> Bool {
+        guard Cleaner.shared.on || LidAwake.shared.on && LidAwake.flag("AppleClamshellState") else { return false }; whenFree(go); return true
     }
-    private static func tool(_ path: String, _ args: [String]) -> Bool {
-        let p = Process(); p.executableURL = URL(fileURLWithPath: path); p.arguments = args; p.standardInput = FileHandle.nullDevice; p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return false }
-        p.waitUntilExit(); return p.terminationStatus == 0
+    private func whenFree(_ go: @escaping () -> Void) {
+        ready = go; timer?.invalidate()
+        let t = Timer(timeInterval: Updater.testFeed == nil ? 20 : 1, repeats: true) { [weak self] t in guard let self, let go = self.ready else { t.invalidate(); return }; if self.mustWait { return }; t.invalidate(); self.ready = nil; go() }
+        t.tolerance = 2; RunLoop.main.add(t, forMode: .common); timer = t
     }
-    /// Swaps the app and reopens it. Waits while the panel is open, or while the lid switch is keeping a shut Mac awake.
-    func install(now: Bool = false) {
-        guard let app = ready, let team = Self.team else { return }
-        if LidAwake.shared.on && LidAwake.flag("AppleClamshellState") || !now && occupied() { return }
-        ready = nil
-        let here = Bundle.main.bundleURL
-        guard Self.signed(app, team: team), (try? FileManager.default.replaceItemAt(here, withItemAt: app)) != nil else { status = "Couldn’t replace the app. It will try again later."; return }
-        let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        // wait for this copy to finish, then open the new one
-        let args = Self.testFeed.map { ["--feed", $0.absoluteString] } ?? (LidAwake.shared.on ? ["--keep-lid"] : [])
-        p.arguments = ["-c", "pid=$1; app=$2; shift 2; while /bin/kill -0 \"$pid\" 2>/dev/null; do /bin/sleep 0.2; done; if [ $# -gt 0 ]; then exec /usr/bin/open \"$app\" --args \"$@\"; else exec /usr/bin/open \"$app\"; fi", "sh", "\(getpid())", here.path] + args
-        guard (try? p.run()) != nil else { return }
-        NSApp.terminate(nil)
+    func updaterWillRelaunchApplication(_ u: SPUUpdater) { if LidAwake.shared.on { d.set(Date(), forKey: "keepLidAfterUpdate") } }
+    /// True once, just after an update, when the lid switch was on before it.
+    static func keepsLid(_ d: UserDefaults, now: Date = Date()) -> Bool {
+        defer { d.removeObject(forKey: "keepLidAfterUpdate") }; guard let t = d.object(forKey: "keepLidAfterUpdate") as? Date else { return false }; let s = now.timeIntervalSince(t); return s >= 0 && s < 300
     }
+
+    // MARK: trying it on this Mac
+    /// A practice copy (see updatetest.sh) reads its feed from this Mac. The signatures are checked all the same.
+    static let testFeed: String? = {
+        guard Bundle.main.bundleIdentifier == "local.batterybuddies.uptest", let p = Bundle.main.object(forInfoDictionaryKey: "BBTestPort") as? String, let n = Int(p) else { return nil }
+        return "http://127.0.0.1:\(n)/appcast.xml"
+    }()
+    func feedURLString(for u: SPUUpdater) -> String? { Updater.testFeed }
+    func updater(_ u: SPUUpdater, didAbortWithError e: Error) { if Updater.testFeed != nil { Updater.tell("stopped: \((e as NSError).code) \(e.localizedDescription)") } }
+    static func tell(_ s: String) { let f = Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("log.txt"); if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(Data("\(version): \(s)\n".utf8)); try? h.close() } }
 }

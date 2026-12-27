@@ -1,4 +1,5 @@
 import AppKit
+import os
 import Combine
 import ServiceManagement
 import SwiftUI
@@ -107,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// The part of the character that hangs below the menu bar.
     private(set) var hang: Overlay!
     private(set) var desk: Overlay?
+    private(set) var notch: NotchHost?
     private var itemMoves: [NSObjectProtocol] = [], closedAt = 0.0
     /// One width for every character, so switching never moves the icon.
     static let slot: CGFloat = 49
@@ -118,7 +120,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let model = Model.shared
     private var settings = ""
 
+    /// `--notch-only`: just the notch, to try a new build beside the installed app. `--notch-live` tests it on the real screen.
+    static let notchOnly = CommandLine.arguments.contains("--notch-only") || CommandLine.arguments.contains("--notch-live")
+    /// `--edge-test`: only the volume and brightness slides, to try beside the installed app. It says what it notices.
+    static let edgeTest = CommandLine.arguments.contains("--edge-test")
     func applicationDidFinishLaunching(_ n: Notification) {
+        if AppDelegate.edgeTest { tryEdges(); return }
+        // a practice copy only updates itself, with nothing to see
+        if Updater.testFeed != nil { Updater.tell("opened"); Updater.shared.start(); return }
+        if AppDelegate.notchOnly {
+            let live = CommandLine.arguments.contains("--notch-live"); model.watchBattery(); notch = NotchHost(live ? UserDefaults(suiteName: "local.batterybuddies.test")! : model.d); notch?.place(); if live { notch?.liveTest() }; return
+        }
         // The buddy is drawn inside a real menu bar item, so macOS hides, shows and slides it with the other icons.
         // New icons start at the far left, so ask once for the place just left of Wi-Fi, where Apple's battery sits. It can still be dragged with Command held.
         // macOS remembers a place for each icon name and then ignores this, which is why the name is not the old "BatteryBuddies".
@@ -147,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
         }
         model.watchBattery()
-        let resume = CommandLine.arguments.contains("--keep-lid")
+        let resume = CommandLine.arguments.contains("--keep-lid") || Updater.keepsLid(.standard)
         if resume || !CommandLine.arguments.contains(where: { $0.hasPrefix("--") }) { LidAwake.shared.start(resume: resume) }
         LidAwake.shared.$on.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refresh() }.store(in: &bag)
         model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.refresh() }.store(in: &bag)
@@ -177,17 +189,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 print(String(format: "%@ %@: %.1f fps, %.1f mW, CPU %.2f%%, %.0f wake-ups/s, bar showing %@", model.buddy, model.pace.rawValue, Double(barView.drawn - n)/s, (b.joules - a.joules)/s*1000, (b.cpu - a.cpu)/s*100, (b.wakes - a.wakes)/s, barShown && item.button!.window!.occlusionState.contains(.visible) ? "yes" : "no")); exit(0)
             }
         } }
-        Updater.shared.occupied = { [weak self] in self?.popover.isShown ?? false }
-        if resume || Updater.testFeed != nil || !CommandLine.arguments.contains(where: { $0.hasPrefix("--") }) { Updater.shared.start() }
+        Updater.shared.occupied = { [weak self] in Cleaner.shared.on || self?.popover.isShown ?? false }
+        if resume || !CommandLine.arguments.contains(where: { $0.hasPrefix("--") }) { Updater.shared.start() }
         // The very first time, open the panel: otherwise nothing seems to happen, as the app only lives in the menu bar.
         let d = UserDefaults.standard
         if CommandLine.arguments.count == 1, d.object(forKey: "character") == nil, !d.bool(forKey: "welcomed") {
             d.set(true, forKey: "welcomed"); DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [self] in if !popover.isShown { toggle() } }
         }
+        if !CommandLine.arguments.contains(where: { $0.hasPrefix("--") && $0 != "--keep-lid" }) || CommandLine.arguments.contains("--livetest") { notch = NotchHost(model.d); notch?.place() }
+        // read with: log show --last 10m --predicate 'subsystem == "batterybuddies"'
+        let diary = Logger(subsystem: "batterybuddies", category: "edges"); Edges.shared.log = { diary.notice("\($0, privacy: .public)") }
         if CommandLine.arguments.contains("--livetest") { LiveTest(self).start() }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count { snapshot(CommandLine.arguments[i+1]) }
     }
-    func applicationWillTerminate(_ n: Notification) { LidAwake.shared.quit() }
+    private func tryEdges() {
+        setvbuf(stdout, nil, _IOLBF, 0); let e = Edges.shared; e.log = { print(String(format: "%.2f", CACurrentMediaTime()), $0, "pointer", NSEvent.mouseLocation) }
+        var was = -1
+        notch = NotchHost(model.d); notch?.place()
+        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in if e.frames != was { was = e.frames; let u = Usage.now(); print(String(format: "touch reports %d, CPU so far %.2f s", e.frames, u.cpu)) } }
+    }
+    func applicationWillTerminate(_ n: Notification) { if Updater.testFeed != nil || AppDelegate.edgeTest || AppDelegate.notchOnly { return }; LidAwake.shared.quit() }
     private func refresh() {
         let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
         item.button?.toolTip = "\(model.buddy): \(model.battery.level)% – \(model.battery.statusLine)" + (saving ? "\nBattery Saver is on" : "") + (LidAwake.shared.on ? "\nStays on with the lid closed" : "")

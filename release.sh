@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Makes "dist/Battery Buddies.dmg", ready to share: works on Apple and Intel Macs, signed with your Developer ID.
 # Apple checks the app first, so it opens with no block. Uses the account Xcode is signed in with (Xcode > Settings > Accounts).
-# To send an update to everyone: raise the number in VERSION, commit, then run ./release.sh publish
+# To send an update to everyone: raise the number in VERSION, say what is new in WHATSNEW (first line: the version), commit, then run ./release.sh publish
 set -e
 cd "${0:a:h}"
 NAME="Battery Buddies"; DMG="dist/$NAME.dmg"; T=$(mktemp -d)
@@ -11,14 +11,15 @@ V=$(cat VERSION)
 if [[ "$1" = publish ]]; then
   [[ -z "$(git status --porcelain)" ]] || { echo "Commit your changes first."; exit 1 }
   gh release view "v$V" >/dev/null 2>&1 && { echo "Version $V is already published. Raise the number in VERSION."; exit 1 }
+  [[ "$(head -1 WHATSNEW)" = "$V" ]] || { echo "Say what is new in $V in WHATSNEW first."; exit 1 }
+  [[ "$(git branch --show-current)" = main ]] || { echo "Publish from main: the app reads its updates there."; exit 1 }
 fi
 ID=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)
 [[ -n "$ID" ]] || { echo "No Developer ID certificate found."; exit 1 }
 
 mkdir -p dist "$T/disk/.background"
 OUT="$T/disk" ARCHS="arm64 x86_64" ./build.sh
-codesign --force --options runtime --timestamp --entitlements installer/entitlements.plist --sign "$ID" "$T/disk/$NAME.app"
-codesign --verify --strict "$T/disk/$NAME.app"
+./sign.sh "$T/disk/$NAME.app" "$ID" --timestamp
 
 echo "Sending the app to Apple to be checked…"
 A="$T/app.xcarchive"; TEAM=$(echo "$ID" | sed 's/.*(\(.*\))$/\1/'); X="$T/disk/$NAME.app/Contents/Info.plist"; pb() { /usr/libexec/PlistBuddy "$@" >/dev/null }
@@ -50,7 +51,13 @@ codesign --force --timestamp --sign "$ID" "$DMG"
 echo "Done: $DMG is ready to share. Apple approved the app inside."
 if [[ "$1" = publish ]]; then
   git push -q origin HEAD
-  cp "$DMG" "$T/update.dmg" # the app updates itself from this copy, so "Battery.Buddies.dmg" only counts people
+  cp "$DMG" "$T/update.dmg" # the app updates itself from this copy, so "Battery.Buddies.dmg" only counts people. Version 2.1 and older look for it by name.
+  SIG=$(vendor/sign_update -p "$T/update.dmg"); vendor/sign_update --verify "$T/update.dmg" "$SIG"
   gh release create "v$V" "$T/update.dmg" "$DMG" --target "$(git rev-parse HEAD)" --title "Battery Buddies $V" --generate-notes
+  # only now that the file is there, tell the app about it
+  URL="https://github.com/ruturajbayad/battery-buddies/releases/download/v$V/update.dmg"
+  [[ "$(curl -sIL -o /dev/null -w '%{http_code}' "$URL")" = 200 ]] || { echo "The release is up but its file can't be reached yet, so the app was not told. Add it to appcast.xml with appcast.py when it can."; exit 1 }
+  tail -n +2 WHATSNEW | ./appcast.py appcast.xml "$V" "$URL" "$SIG" "$(stat -f %z "$T/update.dmg")"; xmllint --noout appcast.xml
+  git add appcast.xml; git commit -qm "Tell the app about $V"; git push -q origin HEAD
   echo "Published $V. Copies of the app will update themselves within a day."
 fi

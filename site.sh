@@ -6,7 +6,7 @@ cd "${0:a:h}"; sed -n '/^const W=90/,/^const cards=/p' designs/index.html | sed 
 python3 - <<'PY'
 import hashlib,re
 p='docs/index.html';t=open(p).read()
-for f in('style.css','buddies.js','site.js'):
+for f in('style.css','buddies.js','notch.js','site.js'):
     t=re.sub(r'"%s(\?v=\w+)?"'%re.escape(f),'"%s?v=%s"'%(f,hashlib.sha256(open('docs/'+f,'rb').read()).hexdigest()[:8]),t)
 open(p,'w').write(t)
 PY

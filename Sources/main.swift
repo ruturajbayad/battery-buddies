@@ -20,6 +20,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--sheet"), i + 1 < CommandLine.
     exit(0)
 }
 
+if CommandLine.arguments.contains("--clean-hold") { cleanHold() }
+if CommandLine.arguments.contains("--clean-test") { _ = NSApplication.shared; cleanTest() }
 if CommandLine.arguments.contains("--test") { runDrawingTests() }
 
 // `--cost` prints the CPU time each character takes per menu bar frame.
@@ -96,6 +98,9 @@ if let i = CommandLine.arguments.firstIndex(of: "--bar"), i + 1 < CommandLine.ar
     try! NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[i+1]))
     exit(0)
 }
+
+// `--notch folder` draws the notch in every state to pictures, without showing it.
+if let i = CommandLine.arguments.firstIndex(of: "--notch"), i + 1 < CommandLine.arguments.count { _ = NSApplication.shared; drawNotch(to: URL(fileURLWithPath: CommandLine.arguments[i+1])) }
 
 let app = NSApplication.shared
 let delegate = AppDelegate()

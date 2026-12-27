@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Battery Buddies: tiny characters for your Mac's battery</title>
-<meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar. Free for macOS 13 or later.">
+<meta name="description" content="56 tiny animated characters that live on the battery in your Mac's menu bar, and a notch with eyes that tells you how long you’ll last. Free for macOS 13 or later.">
 <meta property="og:title" content="There’s a cat on my battery">
-<meta property="og:description" content="56 tiny animated characters for your Mac's menu bar. Free.">
+<meta property="og:description" content="56 tiny animated characters for your Mac's menu bar, and a notch with eyes. Free.">
 <meta property="og:image" content="https://ruturajbayad.github.io/battery-buddies/og.png">
 <meta property="og:url" content="https://ruturajbayad.github.io/battery-buddies/">
 <meta name="twitter:card" content="summary_large_image">
@@ -16,12 +16,12 @@
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Instrument+Sans:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=4c5768ba">
+<link rel="stylesheet" href="style.css?v=76978009">
 </head>
 <body>
 <header class="bar">
   <a class="name" href="#top"><img src="icon.png" alt="">Battery Buddies</a>
-  <nav aria-label="Page"><a href="#characters">Characters</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a><button id="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5"/></mask><circle class="disc" cx="12" cy="12" r="9" mask="url(#bite)"/><path class="rays" d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></nav>
+  <nav aria-label="Page"><a href="#characters">Characters</a><a class="more" href="#notch">Notch</a><a href="#install">Install</a><a href="https://github.com/ruturajbayad/battery-buddies">GitHub</a><button id="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="bite"><rect width="24" height="24" fill="#fff"/><circle class="bite" cx="17" cy="7.5" r="7.5"/></mask><circle class="disc" cx="12" cy="12" r="9" mask="url(#bite)"/><path class="rays" d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></nav>
 </header>
 
 <main id="top">
@@ -31,7 +31,7 @@
   <div class="slot"></div>
   <p class="total" hidden><b class="count"></b> <span class="unit"></span></p>
   <div class="say">
-    <p>And 55 more characters for your Mac’s menu bar. This one wakes up when you plug in.</p>
+    <p>And 55 more characters for your Mac’s menu bar, plus a pair of eyes for its notch. This one wakes up when you plug in.</p>
     <div class="row"><a class="button" href="https://github.com/ruturajbayad/battery-buddies/releases/latest/download/Battery.Buddies.dmg">Download for Mac</a><button class="button plain plug" type="button" aria-pressed="false">Plug in</button></div>
     <p class="fine needs">Free. macOS 13 or later.</p>
   </div>
@@ -54,8 +54,22 @@
   <div id="grid"></div>
 </section>
 
+<section class="notch" id="notch">
+  <div class="head"><h2>Your notch has eyes</h2><p>And a tail. Open it, pull the tail or drag a file into it. This one works just like the real one.</p></div>
+  <div id="desk"><canvas id="w" aria-hidden="true"></canvas><canvas id="mini" aria-hidden="true"></canvas>
+    <svg id="s" role="group" aria-label="A Mac screen. Its notch has two eyes and a tail"><defs><filter id="sh" color-interpolation-filters="sRGB" x="-25%" y="-20%" width="150%" height="190%"><feDropShadow dy="14" stdDeviation="16" flood-color="#3a1400" flood-opacity=".35"/></filter><filter id="pp" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dy="6" stdDeviation="8" flood-color="#3a1400" flood-opacity=".3"/></filter><linearGradient id="ph" x2="0" y2="1"><stop stop-color="#cfccc6"/><stop offset="1" stop-color="#8b8781"/></linearGradient><clipPath id="cp"><path/></clipPath></defs><g id="bar" aria-hidden="true"></g><g id="files"></g><g id="tail"><path fill="none" stroke="#0000" stroke-width="46" stroke-linecap="round"/><path fill="none" stroke="#000" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></g><g id="rule"></g><path id="n"/><g clip-path="url(#cp)"><g id="idle" class="v"></g><g id="alert" class="v" aria-live="polite"></g><g id="open" class="v"></g><g id="about" class="v"></g><g id="custom" class="v"></g><g id="drop" class="v"></g><g id="eyes" pointer-events="none"></g></g></svg></div>
+  <div class="tricks">
+    <button type="button" data-t="last"><b>How long have I got?</b> About when your battery will run out, whether that covers your next meeting, and which app is eating it.</button>
+    <button type="button" data-t="timer"><b>Time me</b> Pull the tail down and let go to start a timer. The tail gets shorter as the time runs out.</button>
+    <button type="button" data-t="file"><b>Hold this</b> Drop files on the notch, switch to another app, and drag them back out.</button>
+    <button type="button" data-t="warn"><b>Warn me</b> It speaks up when you’re low, when an app drains your battery and before a meeting starts.</button>
+  </div>
+  <div class="how"><h3>Where does the time come from?</h3><p>The app measures how much charge your battery really lost over about the last hour, and learns how you usually use your Mac. It’s an estimate, so it can be wrong. A video call, a game or a brighter screen uses more, and the time drops. It needs about 20 minutes on battery to settle, and macOS may show a different time.</p></div>
+  <p class="fine">For MacBooks with a notch. You can turn it off in Settings.</p>
+</section>
+
 <section class="facts">
-  <article><h2>It does the actual job</h2><p>Your charge, your charger and a warning when you’re low, all in one icon. Hide Apple’s battery and let your buddy take over.</p><canvas data-b="Dotty" aria-hidden="true"></canvas></article>
+  <article><h2>It does the actual job</h2><p>Your charge, the time you have left and a warning when you’re low, all in one icon. Hide Apple’s battery and let your buddy take over.</p><canvas data-b="Dotty" aria-hidden="true"></canvas></article>
   <article><h2>It knows when to sit still</h2><p>It draws less when you’re unplugged and stops when you walk away. Choose Lowest and it only moves when your pointer comes near.</p><canvas data-b="Phase" aria-hidden="true"></canvas></article>
   <article><h2>It works with the lid shut</h2><p>One switch keeps your Mac running while closed. It turns itself off under 15% or if your Mac gets hot. Low Power Mode is one click away too.</p><canvas data-b="Tube" aria-hidden="true"></canvas></article>
 </section>
@@ -81,5 +95,5 @@
 </main>
 
 <footer><p>Battery Buddies by <a href="https://github.com/ruturajbayad">Ruturaj</a></p><p><a href="https://github.com/ruturajbayad/battery-buddies/releases">All versions</a> <a href="https://github.com/ruturajbayad/battery-buddies/issues">Report a problem</a></p></footer>
-<script src="buddies.js?v=d6f0a38e"></script><script src="site.js?v=82ec2f85"></script>
+<script src="buddies.js?v=d6f0a38e"></script><script src="notch.js?v=6388290a"></script><script src="site.js?v=ded924a7"></script>
 </body></html>

@@ -21,19 +21,24 @@ const plain=(cv,buddy,set,hot)=>add({cv,buddy,set,hot,draw(dt){if(!size(this))re
 /* ---- the same buddy as a print: dots of ink that grow with the shade and step aside for the pointer ----
    place(w,h) says how big a unit is and where the middle of the battery (43, 29) goes, and the size of a dot */
 const P2=CanvasRenderingContext2D.prototype,noText=f=>{const a=P2.fillText,b=P2.strokeText;P2.fillText=P2.strokeText=()=>{};try{f()}finally{P2.fillText=a;P2.strokeText=b}};
-function print(cv,buddy,place,{set,onHot=false}={}){const o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true}),Z=2;
-  return add({cv,buddy,set,light:onHot,draw(dt){const r=size(this,2);if(!r)return;const w=cv.clientWidth,h=cv.clientHeight,{k,x,y,p}=place(w,h),W=Math.ceil(w/p),H=Math.ceil(h/p);
-    if(o.width!=W*Z||o.height!=H*Z){o.width=W*Z;o.height=H*Z}g.clearRect(0,0,o.width,o.height);const u=k/p*Z;noText(()=>put(g,this,this.buddy(),u,x/p*Z-43*u,y/p*Z-29*u,dt));
-    const d=g.getImageData(0,0,o.width,o.height).data,A=new Path2D,B=new Path2D,box=cv.getBoundingClientRect(),mx=px-box.left,my=py-box.top;
+function print(cv,buddy,place,{set,onHot=false}={}){const o=document.createElement('canvas'),g=o.getContext('2d',{willReadFrequently:true}),Z=3;let sa,sb,sw=0,rx=-999,ry=-999; // sa, sb: how big each dot is now, in ink and in the second colour
+ 
+  return add({cv,buddy,set,light:onHot,gap:0,draw(dt){const r=size(this,2);if(!r)return;const w=cv.clientWidth,h=cv.clientHeight,{k,x,y,p}=place(w,h),W=Math.ceil(w/p),H=Math.ceil(h/p);
+    if(o.width!=W*Z||o.height!=H*Z){o.width=W*Z;o.height=H*Z}
+    const jump=!sa||sa.length!=W*H||sw!=W||!dt;if(jump){sa=new Float32Array(W*H);sb=new Float32Array(W*H);sw=W}const ease=jump?1:1-Math.exp(-dt/.06);g.clearRect(0,0,o.width,o.height);const u=k/p*Z;noText(()=>put(g,this,this.buddy(),u,x/p*Z-43*u,y/p*Z-29*u,dt));
+    const d=g.getImageData(0,0,o.width,o.height).data,A=new Path2D,B=new Path2D,box=cv.getBoundingClientRect(),tx=px-box.left,ty=py-box.top,far=px<-900,pe=1-Math.exp(-dt/.05);if(far||rx<-900){rx=far?-999:tx;ry=far?-999:ty}else{rx+=(tx-rx)*pe;ry+=(ty-ry)*pe}const mx=rx,my=ry;
     for(let j=0;j<H;j++)for(let i=0;i<W;i++){let R=0,Q=0,L=0,a=0;for(let n=0;n<Z;n++)for(let m=0;m<Z;m++){const q=((j*Z+n)*o.width+i*Z+m)*4,e=d[q+3]/255;R+=d[q]*e;Q+=d[q+1]*e;L+=d[q+2]*e;a+=e}
-      if(a<.12)continue;a/=4;R/=1020;Q/=1020;L/=1020;const wh=1-a,lum=(R*.3+Q*.59+L*.11)+wh,sat=max(R,Q,L)-min(R,Q,L);let s,alt;
-      if(onHot){const l=(lum-wh)/a;alt=l>.5;s=(alt?.25+(l-.5)*1.7:.35+(.5-l)*1.6)*a}else if(dark){alt=sat>.3;s=alt?.35+sat*.8:(lum-wh)*.86;if(s<.03)continue}else{alt=sat>.3;s=alt?.35+sat*.8:(1-lum)*1.12+.02;if(!alt&&1-lum<.02)continue}
-      let X=(i+.5+(j&1)*.5)*p,Y=(j+.5)*p,D=p*.62*sqrt(clamp(s,0,1));const q=hypot(X-mx,Y-my),f=max(0,1-q/130);if(f){X+=(X-mx)/max(q,1)*f*f*34;Y+=(Y-my)/max(q,1)*f*f*34;D*=1-f*.35}
-      const t=alt?B:A;t.moveTo(X+D,Y);t.arc(X,Y,D,0,TAU)}
+      const at=j*W+i;let s=0,alt=false;if(a>0){a/=Z*Z;R/=Z*Z*255;Q/=Z*Z*255;L/=Z*Z*255;const wh=1-a,lum=(R*.3+Q*.59+L*.11)+wh,sat=max(R,Q,L)-min(R,Q,L);
+      if(onHot){const l=(lum-wh)/a;alt=l>.5;s=(alt?.25+(l-.5)*1.7:.35+(.5-l)*1.6)*a}else if(dark){alt=sat>.3;s=alt?.35*a+sat*.8:(lum-wh)*.86;if(s<.03)s=0}else{alt=sat>.3;s=alt?.35*a+sat*.8:(1-lum)*1.12+.02;if(!alt&&1-lum<.02)s=0}}
+      // every dot grows or shrinks to its new size, and one colour fades out as the other comes in
+      const want=sqrt(clamp(s,0,1));sa[at]+=((alt?0:want)-sa[at])*ease;sb[at]+=((alt?want:0)-sb[at])*ease;if(sa[at]<.04&&sb[at]<.04)continue;
+      let X=(i+.5+(j&1)*.5)*p,Y=(j+.5)*p,D=p*.62;const q=hypot(X-mx,Y-my),f=max(0,1-q/130);if(f){X+=(X-mx)/max(q,1)*f*f*34;Y+=(Y-my)/max(q,1)*f*f*34;D*=1-f*.35}
+      for(const[t,z]of[[B,sb[at]*D],[A,sa[at]*D]])if(z>.2){t.moveTo(X+z,Y);t.arc(X,Y,z,0,TAU)}}
     const x2=cv.getContext('2d');x2.setTransform(r,0,0,r,0,0);x2.clearRect(0,0,w,h);x2.fillStyle=onHot?'#fff':HOT;x2.fill(B);x2.fillStyle=dark&&!onHot?CREAM:INK;x2.fill(A)}})}
 
 const settle=v=>{for(let i=0;i<40;i++)v.draw(.03)},refresh=()=>{if(still)for(const v of views)if(v.on)settle(v)};
-let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<30)return;const dt=Math.min(.06,(t-last)/1000);last=t;T+=dt;for(const v of views)if(v.on)v.draw(dt)}
+// the big ones are drawn as often as the screen can show; the small ones 60 times a second
+let last=0;function loop(t){requestAnimationFrame(loop);T+=Math.min(.06,(t-last)/1000);last=t;for(const v of views){if(!v.on){v.was=0;continue}const d=t-(v.was||t-16);if(d<(v.gap??15))continue;v.was=t;v.draw(Math.min(.06,d/1000))}}
 addEventListener('pointermove',e=>{if(e.pointerType!='touch'){px=e.clientX;py=e.clientY}},{passive:true});document.documentElement.addEventListener('pointerleave',()=>px=py=-999);
 
 /* ---- the page ---- */
@@ -44,13 +49,15 @@ const slot=cv=>{const s=cv.parentElement.querySelector('.slot').getBoundingClien
 const poster=(cv,wide,low)=>(w,h)=>{if(!roomy.matches)return slot(cv);const o=cv.getBoundingClientRect(),box=s=>cv.parentElement.querySelector(s).getBoundingClientRect(),k=w*wide/90;return{k,x:max(w*.65,box('.say').right-o.left+16+27*k),y:max(h*low+5*k,box('h1,h2').bottom-o.top+25*k),p:clamp(k*.5,5,14)}};
 print($('poster'),()=>find('Biscuit'),poster($('poster'),1.22,.93));
 // the chosen one, large, exactly as the app draws it
-add({cv:$('stage'),light:true,hot:()=>true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=slot(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
+add({cv:$('stage'),gap:0,light:true,hot:()=>true,draw(dt){const r=size(this);if(!r)return;const x=this.cv.getContext('2d'),s=slot(this.cv);x.clearRect(0,0,this.cv.width,this.cv.height);const k=max(1,floor(s.k*r));put(x,this,chosen,k,round(s.x*r-43*k),round(s.y*r-29*k),dt)}}); // whole pixels, or seams show in the pixel characters
 print($('end'),()=>find('Biscuit'),poster($('end'),1.05,.92),{onHot:true,set:{chg:true,lvl:92}});
 for(const cv of $$('article canvas')){const b=find(cv.dataset.b);print(cv,()=>b,w=>({k:w*1.35/90,x:w*.47,y:w*.36,p:clamp(w/70,4,6)}))}
 const buttons=all.map(b=>{const el=document.createElement('button');el.type='button';el.className='tile';el.title=b.desc;el.append(document.createElement('canvas'),b.name);el.onclick=()=>{choose(b);$('try').scrollIntoView()};$('grid').append(el);plain(el.firstChild,()=>b,undefined,()=>b==chosen);return[el,b]});
 function choose(b){chosen=b;for(const[el,x]of buttons)el.setAttribute('aria-pressed',x==b);$('who').textContent=b.name;$('what').textContent=b.desc;refresh()}
 function sync(){$('level').value=G.lvl;$('level').style.setProperty('--v',G.lvl/100);$('levelText').textContent=G.lvl+'%';for(const b of $$('.plug')){b.textContent=G.chg?'Unplug':'Plug in';b.setAttribute('aria-pressed',!!G.chg)}refresh()}
 $('level').oninput=e=>{G.lvl=+e.target.value;sync()};for(const b of $$('.plug'))b.onclick=()=>{G.chg=!G.chg;sync()};choose(chosen);sync();
+// the chosen character in the menu bar above the notch
+add({cv:$('mini'),set:NOTCH,light:true,draw(dt){if(!size(this))return;const x=this.cv.getContext('2d');x.clearRect(0,0,this.cv.width,this.cv.height);put(x,this,chosen,this.cv.width/90,0,0,dt)}});
 // the arrow in the install window: dots marching to the folder
 add({cv:$('arrow'),draw(dt){const cv=this.cv,r=size(this,2);if(!r)return;const x=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,p=max(6,h/11),n=floor(w/p)-1,m=(h/p-1)/2;x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.fillStyle=dark?CREAM:INK;
   for(let i=0;i<n;i++)for(let j=-5;j<=5;j++){const head=n-1-i;if(!(head<6?abs(j)<=head:abs(j)<2))continue;const s=.3+.2*sin(i*.55-T*5);x.beginPath();x.arc((i+1)*p,h/2+j*p,p*clamp(s+(head<6?.12:0),.1,.5),0,TAU);x.fill()}}});

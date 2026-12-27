@@ -18,13 +18,15 @@ Two battery icons? Open the pop-up, then **Settings → Hide Apple's battery ico
 ## What it does
 
 - **56 characters** in pixel, dithered, dotted, glass and hand-drawn styles. Each one reacts to your charge, to charging and to a low battery.
+- **A notch with eyes** (MacBooks with a notch). Hover it to see how long you'll last and which app uses the most. Pull its tail to set a timer, or drop files on it to keep them at hand. **Settings → Eyes and tail on the notch** turns it off.
+- **Time left** comes from what your battery really lost over about the last hour, so it doesn't jump with every busy minute. It's an estimate: a video call, a game or a brighter screen makes it drop. Click the ⓘ next to the time to see how it was measured.
 - **Battery Saver** switches your Mac's Low Power Mode on or off.
 - **Lid closed** keeps your Mac working when you shut it. It stops under 15% or if the Mac gets hot.
 - **Light on battery.** On battery it draws 30 frames a second, and it stops when you are away. Choose *Lowest* for a still icon.
 
 ## Updates
 
-Raise the number in `VERSION`, commit, and run `./release.sh publish`. The app only installs a newer version that is signed by the same developer.
+Updates come through [Sparkle](https://sparkle-project.org) 2.10.0. The app reads `appcast.xml` in this repository about once a day, and **Settings > Check for Updates…** looks straight away. An update is only installed when it was signed with our private key and our Developer ID.
 
 ## Permissions
 

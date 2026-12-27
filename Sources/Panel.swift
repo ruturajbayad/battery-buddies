@@ -31,12 +31,19 @@ struct Panel: View {
     @ObservedObject var saver = PowerSaver.shared
     @ObservedObject var lid = LidAwake.shared
     @ObservedObject var updater = Updater.shared
+    @ObservedObject var cleaner = Cleaner.shared
     @State private var preview = Preview.now
     @State var page = Page.characters
     /// The character under the pointer: shown big at the top before you choose it.
     @State private var hovered: String?
+    /// Shows where the time left comes from, in place of the list.
+    @State var about = false
     @Environment(\.colorScheme) private var scheme
     static let gap = 6.0
+    /// Space around everything. Lists reach into it on the right, so the scroll bar sits there and never on top of a switch.
+    static let edge = 14.0
+    /// The widest scroll bar macOS draws is 17 points.
+    static let bar = 18.0
     /// As tall as is useful, but always inside the screen.
     /// Ends halfway through a row, which shows there is more to scroll to.
     static var listHeight: CGFloat { CommandLine.arguments.contains("--tall") ? 1130 : min(358, max(180, (NSScreen.main?.visibleFrame.height ?? 800) - 440)) }
@@ -70,14 +77,29 @@ struct Panel: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(name).font(.system(.headline, design: .rounded)); Text(shown?.style ?? "").font(.caption).foregroundStyle(.secondary); Spacer()
                     Text("\(model.battery.level)% · \(model.battery.statusLine)").font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                    if model.battery.minutes != nil {
+                        Button { about.toggle() } label: { Image(systemName: about ? "info.circle.fill" : "info.circle").font(.callout).foregroundStyle(about ? Color.accentColor : Color.secondary).contentShape(Rectangle()) }
+                            .buttonStyle(.plain).help("How this time is worked out").accessibilityLabel("How this time is worked out")
+                    }
                 }
                 // always two lines tall, so nothing jumps while you look around
                 Text(shown?.desc ?? "").font(.callout).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true).frame(maxWidth: .infinity, alignment: .leading)
             }
             quick
             Picker("Page", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0 == .characters ? "\(Stage.shared.buddies.count) characters" : $0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden()
-            Group { if page == .characters { characters(dark) } else { settings } }.frame(height: Self.listHeight)
-        }.padding(14).frame(width: SceneView.size.width + 28)
+                .onChange(of: page) { _ in about = false }
+            Group { if about { story } else if page == .characters { characters(dark) } else { settings } }.frame(height: Self.listHeight)
+        }.padding(Self.edge).frame(width: SceneView.size.width + 2*Self.edge)
+    }
+
+    // MARK: where the time comes from
+    private var story: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(model.battery.plugged ? "How “until full” is worked out" : "How the time left is worked out").font(.headline)
+            ForEach(Forecast.shared.story(model.battery), id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
+            Button("Done") { about = false }.keyboardShortcut(.defaultAction)
+            Spacer(minLength: 0)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6).padding(.horizontal, 2)
     }
 
     // MARK: characters
@@ -86,8 +108,8 @@ struct Panel: View {
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.gap), count: 4), alignment: .leading, spacing: Self.gap) {
                     ForEach(Stage.shared.styles.flatMap { s in Stage.shared.buddies.filter { $0.style == s } }) { b in tile(b, dark).id(b.name) }
-                }.padding(.bottom, 14)
-            }
+                }.padding(.bottom, 14).padding(.trailing, Self.bar)
+            }.padding(.trailing, -Self.edge)
             .mask(VStack(spacing: 0) { Color.black; LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 18) })
             .onAppear { let n = model.buddy; DispatchQueue.main.async { reader.scrollTo(n, anchor: .center) } }
         }
@@ -141,9 +163,25 @@ struct Panel: View {
                     Text(model.pace.note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 row("Pause animation in Low Power Mode", $model.pauseLow)
+                // it lives in the notch; here only for Macs without one, or with the notch switched off
+                if NotchHost.screen == nil || !model.notch {
+                Divider()
+                HStack {
+                    Text("Clean your keyboard"); Spacer()
+                    Button("Clean") { cleaner.start(); if cleaner.on { NSApp.keyWindow?.performClose(nil) } }.controlSize(.small)
+                }.help("Ignores the keys for up to a minute while you wipe them.")
+                if let n = cleaner.note {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(n).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        if cleaner.needsAccess { Button("Open Accessibility settings") { cleaner.askAccess() }.controlSize(.small) }
+                    }
+                }
+                }
                 Divider()
                 choice("Icon colour", $model.look).help("Auto follows your Mac’s light or dark mode.")
                 row("Show a big one on the desktop", $model.desktop)
+                row("Volume and brightness edges", $model.edges).help("Slide one finger up or down along the right edge for volume, or the left edge for brightness.")
+                if NotchHost.screen != nil { row("Eyes and tail on the notch", $model.notch).help("Shows how long your battery lasts, sets a focus timer and holds files.") }
                 row("Open at login", Binding(get: { login.on }, set: { login.set($0) }))
                 if let e = login.error { Text(e).font(.caption).foregroundStyle(.red) }
                 Divider()
@@ -151,7 +189,7 @@ struct Panel: View {
                 HStack {
                     Text(Updater.canUpdate ?? "Version \(Updater.version). \(updater.status)").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    if Updater.canUpdate == nil { Button("Check now") { updater.check(byHand: true) }.controlSize(.small).disabled(updater.busy) }
+                    if Updater.canUpdate == nil { Button("Check for Updates…") { updater.check() }.controlSize(.small).disabled(!updater.canCheck) }
                 }
                 Divider()
                 if saver.installed && saver.current {
@@ -167,8 +205,8 @@ struct Panel: View {
                         .help("Opens Menu Bar settings. Untick Battery there.")
                     Spacer(); Button("Quit") { NSApp.terminate(nil) }
                 }
-            }.padding(.top, 4).padding(.horizontal, 2)
-        }
+            }.padding(.top, 4).padding(.leading, 2).padding(.trailing, Self.bar).padding(.bottom, 8)
+        }.padding(.trailing, -Self.edge)
     }
     private func choice<T: Hashable & CaseIterable & RawRepresentable>(_ title: String, _ v: Binding<T>) -> some View where T.RawValue == String, T.AllCases: RandomAccessCollection {
         HStack {

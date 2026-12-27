@@ -17,7 +17,7 @@ struct BatteryState: Equatable {
     }
     var statusLine: String {
         if !present { return "No battery found – running on power" }
-        let time = minutes.map { "\($0 / 60)h \($0 % 60)m" }
+        let time = minutes.map { m -> String in let n = charging ? m : Forecast.about(m); return "\(n / 60)h \(n % 60)m" }
         if charging { return time.map { "Charging · \($0) until full" } ?? "Charging" }
         if plugged { return level >= 100 ? "Fully charged" : "Plugged in, not charging" }
         return time.map { "\($0) left" } ?? "On battery"
@@ -59,12 +59,16 @@ enum Look: String, CaseIterable {
 final class Model: ObservableObject {
     static let shared = Model()
     // tests never save over real settings
-    private let d = CommandLine.arguments.contains("--livetest") ? UserDefaults(suiteName: "local.batterybuddies.test")! : .standard
+    let d = CommandLine.arguments.contains(where: { ["--livetest", "--notch-live"].contains($0) }) ? UserDefaults(suiteName: "local.batterybuddies.test")! : .standard
     @Published var battery = BatteryState.read()
     @Published var buddy: String { didSet { d.set(buddy, forKey: "character") } }
     @Published var desktop: Bool { didSet { d.set(desktop, forKey: "desktop") } }
     @Published var look: Look { didSet { d.set(look.rawValue, forKey: "look") } }
     @Published var pace: Pace { didSet { d.set(pace.rawValue, forKey: "pace") } }
+    /// The eyes, tail and pocket around the notch.
+    @Published var notch: Bool { didSet { d.set(notch, forKey: "notch") } }
+    /// One finger along the edges of the trackpad: volume on the right, brightness on the left.
+    @Published var edges: Bool { didSet { d.set(edges, forKey: "edges") } }
     @Published var pauseLow: Bool { didSet { d.set(pauseLow, forKey: "pauseInLowPower") } }
 
     private init() {
@@ -74,14 +78,23 @@ final class Model: ObservableObject {
         look = Look(rawValue: d.string(forKey: "look") ?? "") ?? .auto
         pace = CommandLine.arguments.contains("--livetest") ? .smooth : Pace(rawValue: d.string(forKey: "pace") ?? "") ?? .balanced
         pauseLow = d.bool(forKey: "pauseInLowPower")
+        edges = AppDelegate.edgeTest || d.bool(forKey: "edges")
+        notch = d.object(forKey: "notch") as? Bool ?? true
     }
     func watchBattery() {
         let src = IOPSNotificationCreateRunLoopSource({ _ in
             DispatchQueue.main.async {
-                let s = BatteryState.read()
-                if s != Model.shared.battery { Model.shared.battery = s }
+                Model.shared.lookAgain()
             }
         }, nil).takeRetainedValue()
         CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
+        lookAgain()
+        let t = Timer(timeInterval: 60, repeats: true) { _ in Model.shared.lookAgain() }; t.tolerance = 10; RunLoop.main.add(t, forMode: .common)
+        NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in Model.shared.lookAgain() }
+    }
+    func lookAgain() {
+        var s = BatteryState.read()
+        if !s.charging { s.minutes = Forecast.shared.minutes(s, s.plugged ? nil : Forecast.now(), saving: ProcessInfo.processInfo.isLowPowerModeEnabled) }
+        if s != battery { battery = s }
     }
 }
