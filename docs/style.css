@@ -3,7 +3,7 @@
 :root[data-theme=dark]{color-scheme:dark;--text:#f7f2ea;--paper:#15131c;--soft:#25222f;--foot:#0b0a0f;--focus:#8fa0ff;--glass:#2a2635eb}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 /* no rubber-band bounce: it would drag the fixed header along */
-html{overscroll-behavior-y:none;scroll-behavior:smooth;scroll-padding-top:var(--top)}
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;scroll-behavior:smooth;scroll-padding-top:var(--top)}
 body{margin:0;background:var(--paper);color:var(--text);font:500 18px/1.5 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,p,ol,figure{margin:0}h1,h2{font-family:var(--big);font-weight:900;letter-spacing:-.02em;line-height:.84;text-wrap:balance}h2{font-size:clamp(50px,9.4vw,150px)}
 a{color:inherit;text-underline-offset:3px}canvas{display:block}.hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -18,7 +18,7 @@ a{color:inherit;text-underline-offset:3px}canvas{display:block}.hide{position:ab
 .bar.over{top:8px;width:min(100% - 16px,680px);height:calc(var(--top) - 8px);padding:0 14px 0 16px}.bar.over::before{opacity:1}
 .bar a{text-decoration:none;padding:12px 0}.bar nav a:hover{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--hot)}
 .name{display:flex;align-items:center;gap:9px;font-weight:700;white-space:nowrap}.name img{width:32px;flex:none}.bar nav{display:flex;gap:18px;align-items:center}
-#theme{flex:none;width:44px;height:44px;margin:0 -10px 0 -8px;padding:9px;border:0;background:none;color:inherit;cursor:pointer}#theme svg{display:block;overflow:visible}#theme:hover{color:var(--hot)}
+#theme{flex:none;width:44px;height:44px;margin:0 -10px 0 -8px;padding:9px;border:0;background:none;color:inherit;cursor:pointer}#theme svg{display:block;overflow:visible}@media(hover:hover){#theme:hover{color:var(--hot)}}
 .disc{fill:currentColor;transform-origin:50% 50%;transform:scale(.6);transition:transform .5s cubic-bezier(.3,1.3,.5,1)}.bite{fill:#000;transform:translate(12px,-10px);transition:transform .5s cubic-bezier(.3,1,.4,1)}.rays{stroke:currentColor;stroke-width:2.4;stroke-linecap:round;transform-origin:50% 50%;transition:transform .5s cubic-bezier(.3,1,.4,1),opacity .25s}
 [data-theme=dark] .disc{transform:none}[data-theme=dark] .bite{transform:none}[data-theme=dark] .rays{transform:rotate(60deg) scale(.4);opacity:0}
 
