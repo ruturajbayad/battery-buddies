@@ -3,6 +3,15 @@
   <channel>
     <title>Battery Buddies</title>
     <item>
+      <title>Version 2.3</title>
+      <pubDate>Sun, 27 Dec 2026 19:13:39 -0000</pubDate>
+      <sparkle:version>2.3</sparkle:version>
+      <sparkle:shortVersionString>2.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>Music in your notch: the eyes put on headphones when Spotify or Apple Music plays, in the colours of the song&#x27;s cover.</li><li>Open the notch to see the song, and pause, skip or go back.</li><li>The notch opens and closes faster and more smoothly.</li><li>A plain explanation before macOS asks for the keyboard cleaning permission.</li><li>To show a cover, the app now asks Spotify for the picture of the song you&#x27;re playing. It sends no login and no cookies.</li></ul>]]></description>
+      <enclosure url="https://github.com/ruturajbayad/battery-buddies/releases/download/v2.3/update.dmg" sparkle:edSignature="0uheZJuZj6PkA1xvrNybpUCjIm5yEa8Bl8yaJMNMwXtGxT4jo0GgDrXuSVb49Ky6VxDR4e+dOHFf3512tBowAQ==" length="3016905" type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.2</title>
       <pubDate>Sun, 27 Dec 2026 09:07:37 -0000</pubDate>
       <sparkle:version>2.2</sparkle:version>
