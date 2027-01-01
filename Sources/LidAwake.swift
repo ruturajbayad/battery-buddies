@@ -95,7 +95,9 @@ final class LidAwake: ObservableObject {
         // keeps the checks below on time while no window is showing
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Watching battery and heat while the lid may be closed")
     }
-    /// Every two seconds, only while on.
+    /// The same looks as `check`, for measuring what they cost.
+    static func rehearse() { _ = flag("SleepDisabled"); _ = flag("AppleClamshellState"); _ = reasonToStop(.read(), ProcessInfo.processInfo.thermalState) }
+    /// Every two seconds, or ten with the screen off. Only while on.
     func check() {
         guard mine, on, !busy else { return }
         if !LidAwake.flag("SleepDisabled") { on = false; mine = false; watch(false); return } // switched off somewhere else

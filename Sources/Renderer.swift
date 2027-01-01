@@ -67,6 +67,11 @@ final class Stage {
         js.exceptionHandler = { [weak self] _, e in self?.lastError = e?.toString(); NSLog("Battery Buddies script error: %@", e?.toString() ?? "") }
     }
 
+    /// Gives back what the panel's small pictures needed. Called when it closes; anything still wanted is simply made again.
+    func tidy() {
+        js.evaluateScript("for(const k in SCENES)if(k.startsWith('thumb'))delete SCENES[k]"); pictures = [:]; colors = [:]
+        JSGarbageCollect(js.jsGlobalContextRef); malloc_zone_pressure_relief(nil, 0)
+    }
     /// `scene` keeps each on-screen copy's animation separate.
     func image(scene: String, buddy: String, dt: Double, battery s: BatteryState, dark: Bool, scale: CGFloat, mouse: CGPoint = .zero, snap: Bool = false) -> CGImage? {
         let n = Int(frameFn.call(withArguments: [scene, buddy, dt, s.level, s.charging ? 1 : 0, s.mood == .worried ? 1 : 0, dark, mouse.x, mouse.y, snap, Stage.snap(scale)])?.toInt32() ?? 0)
@@ -84,8 +89,9 @@ final class Stage {
         let n = Int(frameFn.call(withArguments: [scene, buddy, dt, s.level, s.charging ? 1 : 0, s.mood == .worried ? 1 : 0, dark, mouse.x, mouse.y, snap, Stage.snap(f.scale)])?.toInt32() ?? 0)
         guard n > 0 else { return nil }
         if n == f.last.count, f.last.withUnsafeBufferPointer({ memcmp($0.baseAddress!, buffer, n * 8) == 0 }) { return nil }
+        guard let s = f.render({ replay(n, $0) }) else { return nil }
         f.last = Array(UnsafeBufferPointer(start: buffer, count: n))
-        return f.render { replay(n, $0) }
+        return s
     }
 
     private func color(_ v: Double) -> CGColor {

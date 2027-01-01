@@ -11,7 +11,7 @@ final class Frames {
         self.scale = scale
         width = Int((Stage.size.width * scale).rounded()); height = Int((Stage.size.height * scale).rounded())
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        for _ in 0..<3 {
+        for _ in 0..<5 {
             guard width > 0, height > 0, let s = IOSurface(properties: [.width: width, .height: height, .bytesPerElement: 4, .pixelFormat: kCVPixelFormatType_32BGRA]),
                   let c = CGContext(data: s.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: s.bytesPerRow, space: space,
                                     bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
@@ -20,9 +20,12 @@ final class Frames {
             slots.append((s, c))
         }
     }
-    func render(_ draw: (CGContext) -> Void) -> IOSurface {
-        // use one the window server has finished with
-        for _ in 0..<slots.count { turn = (turn + 1) % slots.count; if !slots[turn].surface.isInUse { break } }
+    /// How often every surface was still on screen, and so a frame was left out.
+    private(set) var skipped = 0
+    /// Nil when the window server is still using all of them (it can hold on to several while desktops slide). Drawing into one of those would show half a picture.
+    func render(_ draw: (CGContext) -> Void) -> IOSurface? {
+        guard let free = (1...slots.count).map({ (turn + $0) % slots.count }).first(where: { !slots[$0].surface.isInUse }) else { skipped += 1; return nil }
+        turn = free
         let (s, c) = slots[turn]
         s.lock(options: [], seed: nil)
         c.clear(CGRect(origin: .zero, size: Stage.size)); c.saveGState(); draw(c); c.restoreGState(); c.flush()

@@ -6,7 +6,7 @@ enum Pace: String, CaseIterable {
     var note: String {
         switch self {
         case .smooth: return "Always at full speed. Uses the most battery."
-        case .balanced: return "Full speed on the charger, half on battery. Stops when you’re away."
+        case .balanced: return "Full speed on the charger, half on battery. On battery it stops when you’re away."
         case .lowest: return "Still, like a normal icon. Moves when your pointer is near the menu bar."
         }
     }
@@ -15,7 +15,8 @@ enum Pace: String, CaseIterable {
     /// Frames a second. 0 is a still picture. `lively`: the pointer is near the menu bar, or something just changed.
     func rate(plugged: Bool, saving: Bool, pauseWhenSaving: Bool, away: Bool, lively: Bool) -> Double {
         if self == .lowest || (saving && pauseWhenSaving) { return lively ? 30 : 0 }
-        if away { return self == .smooth ? 10 : lively ? 30 : 0 }
+        // on the charger it never stops: you may just be watching it fill up
+        if away { return plugged ? 30 : self == .smooth ? 10 : lively ? 30 : 0 }
         return saving || (self == .balanced && !plugged) ? 30 : 60
     }
 }

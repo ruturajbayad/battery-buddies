@@ -46,6 +46,20 @@ struct BatteryState: Equatable {
     }
 }
 
+/// Chargers and macOS's own battery care can switch charging off and on for moments. Without this the character would jump between two moods.
+struct Steady {
+    static let wait = 20.0
+    private var since: Double?
+    /// Keeps "charging" until it has really been off for a while. Pulling the cable or a full battery shows at once.
+    mutating func settle(_ s: BatteryState, after old: BatteryState, now: Double) -> BatteryState {
+        guard s.plugged, old.plugged, old.charging, !s.charging, s.level < 100 else { since = nil; return s }
+        let t = since ?? now; since = t
+        if now - t >= Steady.wait { since = nil; return s }
+        var k = s; k.charging = true; k.minutes = old.minutes; return k
+    }
+    var waiting: Bool { since != nil }
+}
+
 /// Shared app state: battery, chosen character and preferences.
 /// Which version of the menu bar character to draw.
 enum Look: String, CaseIterable {
@@ -92,8 +106,11 @@ final class Model: ObservableObject {
         let t = Timer(timeInterval: 60, repeats: true) { _ in Model.shared.lookAgain() }; t.tolerance = 10; RunLoop.main.add(t, forMode: .common)
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { _ in Model.shared.lookAgain() }
     }
+    private var steady = Steady()
     func lookAgain() {
-        var s = BatteryState.read()
+        let was = steady.waiting
+        var s = steady.settle(BatteryState.read(), after: battery, now: ProcessInfo.processInfo.systemUptime)
+        if steady.waiting, !was { DispatchQueue.main.asyncAfter(deadline: .now() + Steady.wait + 0.5) { [weak self] in self?.lookAgain() } }
         if !s.charging { s.minutes = Forecast.shared.minutes(s, s.plugged ? nil : Forecast.now(), saving: ProcessInfo.processInfo.isLowPowerModeEnabled) }
         if s != battery { battery = s }
     }

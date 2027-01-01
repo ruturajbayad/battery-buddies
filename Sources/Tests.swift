@@ -1,4 +1,5 @@
 import AppKit
+import IOSurface
 
 private var failures = 0, checks = 0
 private func check(_ ok: Bool, _ what: @autoclosure () -> String) { checks += 1; if !ok { failures += 1; print("FAIL \(what())") } }
@@ -66,9 +67,23 @@ func runDrawingTests() -> Never {
     // Animation speed: never more than asked for, still when it should be
     for plugged in [true, false] { for saving in [true, false] { for pause in [true, false] { for away in [true, false] { for lively in [true, false] {
         let r = { (p: Pace) in p.rate(plugged: plugged, saving: saving, pauseWhenSaving: pause, away: away, lively: lively) }
-        check(r(.lowest) <= r(.balanced) || lively && away, "lowest is faster than balanced"); check(lively || r(.lowest) == 0, "lowest should be still"); check(!away || lively || r(.balanced) == 0, "balanced should stop when away")
+        check(r(.lowest) <= r(.balanced) || lively && away, "lowest is faster than balanced"); check(lively || r(.lowest) == 0, "lowest should be still"); check(!away || lively || plugged || r(.balanced) == 0, "balanced should stop when away"); check(!plugged || saving && pause || r(.balanced) >= 30 && r(.smooth) >= 30, "stops on the charger")
         check(!saving || r(.smooth) <= 30, "too fast in Low Power Mode"); check(!(saving && pause) || lively || r(.smooth) == 0, "should pause in Low Power Mode"); check(plugged || r(.balanced) <= 30, "balanced too fast on battery")
     } } } } }
+    // Charging that flickers doesn't change the mood; the cable, a full battery and a real stop do
+    do {
+        let on = BatteryState(level: 79, plugged: true, charging: true, minutes: 50), off = BatteryState(level: 79, plugged: true), out = BatteryState(level: 79), full = BatteryState(level: 100, plugged: true)
+        var st = Steady(); check(st.settle(off, after: on, now: 0) == on, "flicker shown"); check(st.settle(off, after: on, now: 19) == on, "flicker shown late"); check(st.settle(off, after: on, now: 20) == off, "real stop hidden"); check(!st.waiting, "still waiting")
+        _ = st.settle(off, after: on, now: 30); check(st.settle(on, after: on, now: 31) == on && !st.waiting, "flicker not forgotten"); check(st.settle(off, after: on, now: 51) == on, "old flicker counted")
+        check(st.settle(out, after: on, now: 52) == out, "unplugging shown late"); check(st.settle(full, after: on, now: 53) == full, "full shown late"); check(st.settle(on, after: off, now: 54) == on, "charging shown late")
+    }
+    // A picture that is still on screen is never painted over
+    if let f = Frames(scale: 1.6) {
+        var held: [IOSurface] = []
+        for _ in 0..<5 { if let s = f.render({ _ in }) { s.incrementUseCount(); check(!held.contains { $0 === s }, "painted over a visible picture"); held.append(s) } }
+        check(held.count == 5 && f.render({ _ in }) == nil && f.skipped == 1, "painted over a visible picture when all are busy")
+        held[2].decrementUseCount(); check(f.render { _ in } === held[2], "free picture not used"); for (i, s) in held.enumerated() where i != 2 { s.decrementUseCount() }
+    } else { check(false, "no surfaces") }
     let u0 = Usage.now(); var sum = 0.0; for i in 0..<3_000_000 { sum += sin(Double(i)) }; let u1 = Usage.now(); check(sum.isFinite && u1.cpu > u0.cpu && u1.joules > u0.joules, "energy meter does not count")
     // Updates: Sparkle needs our feed and our key, and the lid switch comes back only right after one
     let info = Bundle.main.infoDictionary ?? [:]; check((info["SUFeedURL"] as? String)?.hasPrefix("https://raw.githubusercontent.com/ruturajbayad/battery-buddies/") == true, "update feed"); check(Data(base64Encoded: Updater.key)?.count == 32, "update key"); check(info["SUEnableAutomaticChecks"] as? Bool == true && info["SUAutomaticallyUpdate"] as? Bool == true, "updates are not automatic"); check(Updater.testFeed == nil, "practice feed in the real app")
@@ -119,7 +134,9 @@ final class LiveTest {
                 m.buddy = n
                 at(0.1) { [self] in check(a.item.button!.window!.frame == first, "\(n) moved the icon: \(first) to \(a.item.button!.window!.frame)"); aligned(n) }
             } }
-            at(Double(names.count)*0.12 + 0.4) { [self] in a.toggle(); at(0.6) { [self] in
+            at(Double(names.count)*0.12 + 0.4) { [self] in
+                // another app is in front during this test, and macOS would close the panel by itself
+                a.popover.behavior = .applicationDefined; a.toggle(); at(0.6) { [self] in
                 check(a.popover.isShown, "panel did not open"); check(a.item.button!.window!.frame == first, "opening the panel moved the icon")
                 m.buddy = "Biscuit"; m.desktop = true
                 at(0.5) { [self] in
@@ -177,11 +194,12 @@ final class LiveTest {
         let w = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 600, height: 400), styleMask: [.titled, .resizable, .closable], backing: .buffered, defer: false)
         w.title = "Battery Buddies full-screen test (closes itself)"; w.collectionBehavior = [.fullScreenPrimary]; w.isReleasedWhenClosed = false; w.backgroundColor = .darkGray
         NSApp.setActivationPolicy(.regular); w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); win = w
-        var wrong = 0, worst = 0, fullTicks = 0, n0 = 0, frames = 0
+        var wrong = 0, worst = 0, fullTicks = 0, barTicks = 0, n0 = 0, frames = 0
         let tm = Timer(timeInterval: 0.1, repeats: true) { [self] _ in
             let f = Spaces.isFullScreen(NSScreen.main!)
             if f { if fullTicks > 0, n0 > 0 { frames += a.barView.drawn - n0 }; fullTicks += 1; n0 = a.barView.drawn } else { n0 = 0 }
             let icons = a.item.button!.window!.occlusionState.contains(.visible) // the icons themselves can be hidden mid-switch
+            if f, Spaces.barShows(NSScreen.main!) { barTicks += 1 }
             if a.hang.isVisible != (Spaces.barShows(NSScreen.main!) && icons) { wrong += 1; print("  mismatch: full screen \(f), overhang \(a.hang.isVisible), item visible \(a.item.button!.window!.occlusionState.contains(.visible))"); worst = max(worst, wrong) } else { wrong = 0 }
         }
         RunLoop.main.add(tm, forMode: .common)
@@ -189,13 +207,13 @@ final class LiveTest {
         at(13) { [self] in
             tm.invalidate()
             print("full screen for \(Double(fullTicks)/10)s, \(String(format: "%.1f", Double(frames)/max(1, Double(fullTicks)/10))) frames a second, longest mismatch \(Double(worst)/10)s")
-            check(fullTicks > 15, "never reached full screen"); check(worst <= 5, "overhang wrong for \(Double(worst)/10)s")
+            print("menu bar on screen for \(Double(barTicks)/10)s of it"); check(fullTicks > 15, "never reached full screen"); check(barTicks < fullTicks/2, "the menu bar stays in full screen"); check(worst <= 5, "overhang wrong for \(Double(worst)/10)s")
             if !Spaces.isFullScreen(NSScreen.main!) { check(a.hang.isVisible, "overhang did not come back on the desktop"); aligned("after full screen") }
             w.close()
             let n = a.barView.drawn
             at(2) { [self] in
                 print("after full screen: \(Double(a.barView.drawn - n)/2) frames a second"); if !Spaces.isFullScreen(NSScreen.main!) { check(a.barView.drawn - n > 20, "animation did not resume") }
-                finish("Live")
+                print("left out because surfaces were busy: \(a.barView.skippedFrames), clock rescues: \(a.barView.rescues)"); finish("Live")
             }
         }
     }

@@ -1,6 +1,6 @@
-2.3
-Music in your notch: the eyes put on headphones when Spotify or Apple Music plays, in the colours of the song's cover.
-Open the notch to see the song, and pause, skip or go back.
-The notch opens and closes faster and more smoothly.
-A plain explanation before macOS asks for the keyboard cleaning permission.
-To show a cover, the app now asks Spotify for the picture of the song you're playing. It sends no login and no cookies.
+2.4
+The battery no longer freezes or flickers while your Mac is charging, or when you switch windows and desktops.
+Uses much less power while the lid is closed.
+Fixed the menu bar staying on top of full screen videos and apps.
+Resting your palm on the trackpad no longer changes the volume or brightness by mistake.
+Uses less memory when left running for days.

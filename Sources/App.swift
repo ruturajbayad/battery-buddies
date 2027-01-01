@@ -46,10 +46,29 @@ final class BuddyView: NSView {
     required init?(coder: NSCoder) { fatalError() }
     override var mouseDownCanMoveWindow: Bool { true }
     override func viewDidMoveToWindow() { restart() }
-    func restart() {
+    /// False while the screen is off.
+    var awake: () -> Bool = { true }
+    var skippedFrames: Int { frames?.skipped ?? 0 }
+    private(set) var beatAt = 0.0, rescues = 0
+    func rest() {
         timer?.invalidate(); timer = nil
         if #available(macOS 14, *) { (link as? CADisplayLink)?.invalidate() }; link = nil
-        guard window != nil else { return }
+    }
+    /// Takes on a new speed without stopping, so plugging in or losing a percent is never seen as a hiccup.
+    func retune() {
+        let rate = fps()
+        if #available(macOS 14, *), rate >= 10, window != nil, let l = link as? CADisplayLink { l.preferredFrameRateRange = CAFrameRateRange(minimum: Float(rate), maximum: Float(rate), preferred: Float(rate)) } else { restart() }
+    }
+    /// macOS can silently drop the display clock when screens sleep, wake or change. If it has gone quiet while the icon can be seen, begin again.
+    func rescue() {
+        guard link != nil || timer != nil, awake(), let w = window, w.occlusionState.contains(.visible), CACurrentMediaTime() - beatAt > 1 else { return }
+        rescues += 1; restart()
+    }
+    /// For tests: what macOS does when it drops the clock.
+    func dropClock() { if #available(macOS 14, *) { (link as? CADisplayLink)?.isPaused = true } }
+    func restart() {
+        rest(); beatAt = CACurrentMediaTime()
+        guard window != nil, awake() else { return }
         let rate = fps(), gap = 1 / rate
         last = 0; frames?.last = []; tick(still: rate <= 0)
         if rate <= 0 { return } // one finished picture, then nothing at all
@@ -66,6 +85,7 @@ final class BuddyView: NSView {
     @available(macOS 14, *) @objc private func step(_ l: CADisplayLink) { tick(at: l.targetTimestamp) }
     /// `at`: when this frame reaches the screen, so movement matches the display instead of when this code happened to run.
     func tick(at shown: Double? = nil, still: Bool = false) {
+        beatAt = CACurrentMediaTime()
         guard let w = window, last == 0 || (w.occlusionState.contains(.visible) && wanted()) else { return }
         let now = shown ?? CACurrentMediaTime(), dt = last == 0 ? 1/60 : max(0, min(0.2, now - last)); last = now
         let c = w.convertToScreen(convert(artFrame, to: nil)), m = NSEvent.mouseLocation
@@ -140,9 +160,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         item.autosaveName = name
         item.button?.target = self; item.button?.action = #selector(toggle)
         item.button?.image = NSImage(size: NSSize(width: 20, height: 16), flipped: false) { _ in true }
-        popover.behavior = .transient; popover.delegate = self
+        popover.behavior = .transient; popover.delegate = self; stopNicely()
+        if let i = CommandLine.arguments.firstIndex(of: "--panel"), i + 1 < CommandLine.arguments.count { tryPanel(CommandLine.arguments[i+1]) }
         let rate = { [weak self] () -> Double in self?.rate ?? 30 }
-        barView.fps = rate; deskView.fps = rate
+        barView.fps = rate; deskView.fps = rate; for v in [barView, deskView] { v.awake = { [weak self] in self?.asleep != true } }
         let isDark = { (a: NSAppearance?) in a?.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
         barView.dark = { [weak self] in Model.shared.look.isDark(mac: isDark(NSApp.effectiveAppearance), bar: isDark(self?.item.button?.effectiveAppearance), fullScreen: self?.fullScreen ?? false) }
         deskView.dark = { NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
@@ -169,8 +190,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             // this arrives before the switch has finished, so look again as it settles
             for d in [0, 0.15, 0.3, 0.6, 1.2] { DispatchQueue.main.asyncAfter(deadline: .now() + d) { self?.place() } }
         }.store(in: &bag)
-        let tm = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.updateRate(); self?.place(); LidAwake.shared.check() }
-        tm.tolerance = 0.5; RunLoop.main.add(tm, forMode: .common)
+        let w = NSWorkspace.shared.notificationCenter
+        w.publisher(for: NSWorkspace.screensDidSleepNotification).sink { [weak self] _ in self?.screen(off: true) }.store(in: &bag)
+        w.publisher(for: NSWorkspace.screensDidWakeNotification).sink { [weak self] _ in self?.screen(off: false) }.store(in: &bag)
+        for n in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] { w.publisher(for: n).sink { [weak self] _ in self?.barView.restart(); self?.deskView.restart() }.store(in: &bag) }
+        look()
         refresh(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.place() }
         // `--pace` measures how evenly frames arrive in the real menu bar, then quits
         if CommandLine.arguments.contains("--pace") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
@@ -200,13 +224,79 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // read with: log show --last 10m --predicate 'subsystem == "batterybuddies"'
         let diary = Logger(subsystem: "batterybuddies", category: "edges"); Edges.shared.log = { diary.notice("\($0, privacy: .public)") }
         if CommandLine.arguments.contains("--livetest") { LiveTest(self).start() }
+        if rehearsal { lidCost() }
+        if CommandLine.arguments.contains("--pulse-test") { pulseTest() }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count { snapshot(CommandLine.arguments[i+1]) }
+    }
+    private(set) var asleep = false
+    private var lookTimer: Timer?
+    /// Nothing is drawn or followed while the screen is off. With the lid closed that is all the time, so only the battery and heat check is left.
+    func screen(off: Bool) {
+        asleep = off; look()
+        if off { barView.rest(); deskView.rest(); pointerTimer?.invalidate(); pointerTimer = nil } else { rate = wantedRate(); barView.restart(); deskView.restart(); poll(); place() }
+        notch?.screen(off: off)
+    }
+    private func look() {
+        lookTimer?.invalidate()
+        let tm = Timer(timeInterval: asleep ? 10 : 2, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            LidAwake.shared.check()
+            if self.asleep { if self.rehearsal { LidAwake.rehearse() } else if CGDisplayIsAsleep(CGMainDisplayID()) == 0, !LidAwake.flag("AppleClamshellState") { self.screen(off: false) }; return } // in case the wake-up message never came
+            self.updateRate(); self.place(); self.barView.rescue(); if self.desk?.isVisible == true { self.deskView.rescue() }
+        }
+        tm.tolerance = asleep ? 2 : 0.5; RunLoop.main.add(tm, forMode: .common); lookTimer = tm
+    }
+    /// `--lid-cost`: acts as if the lid were closed and prints what the app uses then.
+    private let rehearsal = CommandLine.arguments.contains("--lid-cost")
+    private func lidCost() {
+        notch = NotchHost(model.d); notch?.place()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [self] in screen(off: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { let a = Usage.now()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 40) { let b = Usage.now(), s = b.time - a.time
+                    print(String(format: "lid closed: %.3f mW, CPU %.4f%%, %.2f wake-ups/s", (b.joules - a.joules)/s*1000, (b.cpu - a.cpu)/s*100, (b.wakes - a.wakes)/s)); exit(0) } } }
+    }
+    /// `--pulse-test`: in the real menu bar, loses the display clock, switches the "screen" off and on and changes speed. The icon must carry on each time. Never takes the focus.
+    private func pulseTest() {
+        setvbuf(stdout, nil, _IOLBF, 0); var bad = 0
+        let at = { (s: Double, f: @escaping () -> Void) in DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f) }
+        let say = { (ok: Bool, t: String) in if !ok { bad += 1 }; print(ok ? "ok  " : "FAIL", t) }
+        let shows = { [self] in barShown && item.button!.window!.occlusionState.contains(.visible) }
+        var n = 0
+        at(3) { [self] in
+            if !shows() { print("skipped: the menu bar is hidden"); exit(2) }
+            n = barView.drawn
+            at(2) { [self] in say(barView.drawn - n > 40, "moving: \(barView.drawn - n) frames in 2 s"); barView.dropClock(); n = barView.drawn
+                at(1) { [self] in say(barView.drawn - n < 4, "clock lost: \(barView.drawn - n) frames in 1 s") }
+                at(5) { [self] in n = barView.drawn
+                    at(2) { [self] in say(barView.drawn - n > 40 && barView.rescues == 1, "after losing the clock: \(barView.drawn - n) frames in 2 s, rescues \(barView.rescues)"); screen(off: true); n = barView.drawn
+                        at(3) { [self] in say(barView.drawn == n, "screen off: \(barView.drawn - n) frames in 3 s"); screen(off: false); n = barView.drawn
+                            at(2) { [self] in say(barView.drawn - n > 40, "screen on again: \(barView.drawn - n) frames in 2 s"); barView.times = []
+                                // the speed changes as it does when a charger goes in and out
+                                for i in 0..<6 { at(Double(i)*0.5) { [self] in rate = i % 2 == 0 ? 60 : 30; barView.retune() } }
+                                at(3) { [self] in let g = zip(barView.times.dropFirst(), barView.times).map { ($0 - $1)*1000 }; say((g.max() ?? 999) < 70 && (g.min() ?? 0) > 5, String(format: "speed changes: gaps %.0f to %.0f ms", g.min() ?? 0, g.max() ?? 0))
+                                    say(barView.rescues == 1, "no needless rescues"); print("left out because surfaces were busy: \(barView.skippedFrames)"); print("Pulse: \(bad) failed"); exit(bad == 0 ? 0 : 1) } } } } } }
+        }
     }
     private func tryEdges() {
         setvbuf(stdout, nil, _IOLBF, 0); let e = Edges.shared; e.log = { print(String(format: "%.2f", CACurrentMediaTime()), $0, "pointer", NSEvent.mouseLocation) }
         var was = -1
         notch = NotchHost(model.d); notch?.place()
         Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in if e.frames != was { was = e.frames; let u = Usage.now(); print(String(format: "touch reports %d, CPU so far %.2f s", e.frames, u.cpu)) } }
+    }
+    /// Never stop with the panel open. macOS would go on believing that a menu is open, and keep the menu bar on screen over every full-screen app until the Mac restarts.
+    func applicationShouldTerminate(_ a: NSApplication) -> NSApplication.TerminateReply {
+        guard popover.isShown else { return .terminateNow }
+        popover.close(); AppDelegate.later(0.6) { a.reply(toApplicationShouldTerminate: true) }; return .terminateLater
+    }
+    /// A timer, not the main queue: when quitting was asked for from the main queue, that queue waits for the answer and would never deliver it.
+    private static func later(_ s: Double, _ f: @escaping () -> Void) { RunLoop.main.add(Timer(timeInterval: s, repeats: false) { _ in f() }, forMode: .common) }
+    private var stopped: DispatchSourceSignal?
+    /// Being told to stop from outside goes the same way.
+    private func stopNicely() { signal(SIGTERM, SIG_IGN); let s = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main); s.setEventHandler { AppDelegate.later(0) { NSApp.terminate(nil) } }; s.resume(); stopped = s }
+    /// `--panel quit|queue|close|hold` opens the panel, then does that, to check it leaves nothing behind.
+    private func tryPanel(_ how: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.toggle() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { print("panel open: \(self.popover.isShown)"); fflush(stdout); if how == "quit" { AppDelegate.later(0) { NSApp.terminate(nil) } } else if how == "queue" { NSApp.terminate(nil) } else if how == "close" { self.popover.performClose(nil) } }
     }
     func applicationWillTerminate(_ n: Notification) { if Updater.testFeed != nil || AppDelegate.edgeTest || AppDelegate.notchOnly { return }; LidAwake.shared.quit() }
     private func refresh() {
@@ -215,7 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         item.button?.setAccessibilityLabel("Battery \(model.battery.level) percent, \(model.battery.statusLine)" + (saving ? ", Battery Saver on" : "") + (LidAwake.shared.on ? ", stays on with the lid closed" : ""))
         BuddyView.still { barView.leaf.isHidden = !saving }
         let b = model.battery, s = "\(model.buddy)\(model.pauseLow)\(model.pace)\(model.look)\(saving)\(b.level)\(b.plugged)\(b.charging)\(model.desktop)"
-        if s != settings { settings = s; livelyUntil = CACurrentMediaTime() + 5; rate = wantedRate(); barView.restart(); deskView.restart(); poll() }
+        if s != settings { settings = s; livelyUntil = CACurrentMediaTime() + 5; rate = wantedRate(); barView.retune(); deskView.retune(); poll() }
         if model.desktop {
             if desk == nil {
                 let w = Overlay(deskView, level: .floating, clickThrough: false)
@@ -236,15 +326,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
     /// Picks the speed again. Views only restart when it changes.
     private func updateRate() {
+        if asleep { return }
         let r = wantedRate()
-        if r != rate { rate = r; barView.restart(); deskView.restart() }
+        if r != rate { rate = r; barView.retune(); deskView.retune() }
         else if r == 0 { for v in [barView, deskView] where v.drawnDark != v.dark() { v.restart() } } // a still picture must follow light and dark too
         poll()
     }
     /// While the picture is allowed to be still, look twice a second whether the pointer has come near. Costs almost nothing.
     private func poll() {
         let needed = away || model.pace == .lowest || (model.pauseLow && ProcessInfo.processInfo.isLowPowerModeEnabled)
-        if !needed { pointerTimer?.invalidate(); pointerTimer = nil; return }
+        if !needed || asleep { pointerTimer?.invalidate(); pointerTimer = nil; return }
         if pointerTimer != nil { return }
         let tm = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             guard let self else { return }
@@ -258,7 +349,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     /// Full-screen apps can hide the menu bar until the pointer reaches the top: don't draw at full speed while it is hidden.
     private var barMayShow: Bool {
         let now = CACurrentMediaTime()
-        if away { updateRate() }
         guard fullScreen, let s = item.button?.window?.screen ?? NSScreen.main else { return true }
         if now - looked > 0.2 { looked = now; if Spaces.barShows(s) != barShown { place() } }
         skipped += 1
@@ -287,7 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let twin = CGRect(x: art.minX, y: 0, width: size.width, height: size.height)
         if barView.twin.frame != twin { BuddyView.still { barView.twin.frame = twin } }
         let show = item.isVisible && barShown && bw.occlusionState.contains(.visible)
-        if show != hang.isVisible { if show { hang.orderFrontRegardless() } else { hang.orderOut(nil) } }
+        if show != hang.isVisible { if show { hang.alphaValue = 0; hang.orderFrontRegardless(); NSAnimationContext.runAnimationGroup { $0.duration = 0.15; hang.animator().alphaValue = 1 } } else { hang.orderOut(nil) } }
         if resized { barView.restart() }
     }
     @objc func toggle() {
@@ -300,7 +390,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.contentViewController = host
             NSApp.activate(ignoringOtherApps: true); popover.show(relativeTo: b.bounds, of: b, preferredEdge: .minY) }
     }
-    func popoverDidClose(_ n: Notification) { closedAt = ProcessInfo.processInfo.systemUptime; popover.contentViewController = nil; Panel.thumbs = [:] }
+    func popoverDidClose(_ n: Notification) { closedAt = ProcessInfo.processInfo.systemUptime; popover.contentViewController = nil; Panel.thumbs = [:]; DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in if self?.popover.isShown == false { Stage.shared.tidy() } } }
     /// `--snapshot out.png` saves the open panel to a file, for checking the layout.
     private func snapshot(_ path: String) {
         if CommandLine.arguments.contains("--light") { popover.appearance = NSAppearance(named: .aqua) } else if CommandLine.arguments.contains("--dark") { popover.appearance = NSAppearance(named: .darkAqua) }
@@ -315,7 +405,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 v.cacheDisplay(in: v.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             }
-            exit(0)
+            NSApp.terminate(nil)
         }
     }
 }

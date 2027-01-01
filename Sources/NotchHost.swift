@@ -5,13 +5,13 @@ import Combine
 final class NotchHost {
     let model = Model.shared, view: NotchView
     private(set) var panel: Overlay?, bag = Set<AnyCancellable>(), monitors: [Any] = [], timers: [Timer] = [], before = BatteryState.read()
-    private var dragCount = NSPasteboard(name: .drag).changeCount, dragging = false, asked = false, quieted: [String: Double] = [:], told: Date?, lastSwap = 0.0, on = false
+    private var dragCount = NSPasteboard(name: .drag).changeCount, dragging = false, asked = false, quieted: [String: Double] = [:], told: Date?, lastSwap = 0.0, on = false, paused = false
     /// The Mac's own screen, if it has a notch and is in use.
     static var screen: NSScreen? { NSScreen.screens.first { $0.safeAreaInsets.top > 0 && $0.auxiliaryTopLeftArea != nil && $0.auxiliaryTopRightArea != nil } }
 
     init(_ store: UserDefaults) {
         view = NotchView(store)
-        view.visible = { [weak self] in self?.panel?.isVisible == true }
+        view.visible = { [weak self] in self?.panel?.isVisible == true && self?.paused == false }
         view.onTouch = { [weak self] mine in guard let self, let p = self.panel else { return }; let through = !mine && !self.dragging; if p.ignoresMouseEvents != through { p.ignoresMouseEvents = through } }
         view.onLevel = { [weak self] on in if on { self?.place() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self?.place() } } }
         Edges.shared.show = { [weak self] k, v in self?.view.show(k, v) }
@@ -46,8 +46,6 @@ final class NotchHost {
         let w = NSWorkspace.shared.notificationCenter
         w.publisher(for: NSWorkspace.activeSpaceDidChangeNotification).sink { [weak self] _ in for d in [0, 0.3, 1] { DispatchQueue.main.asyncAfter(deadline: .now() + d) { self?.place() } } }.store(in: &bag)
         w.publisher(for: NSWorkspace.didWakeNotification).sink { [weak self] _ in Energy.shared.forget(); Day.shared.look(); self?.place(); self?.feed() }.store(in: &bag)
-        // macOS stops drawing while the screen is off, so begin afresh when it comes back
-        w.publisher(for: NSWorkspace.screensDidWakeNotification).sink { [weak self] _ in self?.view.rest(); self?.place(); self?.view.wake() }.store(in: &bag)
         w.publisher(for: NSWorkspace.didTerminateApplicationNotification).receive(on: DispatchQueue.main).sink { [weak self] n in
             if let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication, a.processIdentifier == self?.view.hog?.pid { self?.hogGone(a.localizedName ?? "It") }
         }.store(in: &bag)
@@ -76,10 +74,19 @@ final class NotchHost {
         if on { return }; on = true
         let here = { [weak self] (e: NSEvent) -> Void in self?.moved(e) }
         for m in [NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseDown, .leftMouseUp, .rightMouseDown], handler: here), NSEvent.addLocalMonitorForEvents(matching: [.leftMouseUp]) { here($0); return $0 }] { if let m { monitors.append(m) } }
+        clocks(); Day.shared.start(); Music.shared.start(); feed(); minute()
+    }
+    /// Nobody can see the notch while the screen is off, so nothing ticks. macOS also stops drawing then, so it begins afresh afterwards.
+    func screen(off: Bool) {
+        paused = off; view.rest(); for t in timers { t.invalidate() }; timers = []
+        if off { return }
+        if on { clocks(); Energy.shared.forget(); feed() }; place(); view.wake()
+    }
+    private func clocks() {
+        if paused { return }
         repeating(5, 2) { [weak self] in self?.view.fidget() }
         repeating(1.5, 0.5) { [weak self] in self?.follow() }
         repeating(30, 5) { [weak self] in self?.minute() }
-        Day.shared.start(); Music.shared.start(); feed(); minute()
     }
     private func stop() {
         guard on else { return }; on = false

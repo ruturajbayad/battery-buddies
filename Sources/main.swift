@@ -40,6 +40,20 @@ if CommandLine.arguments.contains("--cost") {
     exit(Stage.shared.lastError == nil ? 0 : 1)
 }
 
+// `--memory` prints what the panel's pictures cost, and what is left once it closes.
+if CommandLine.arguments.contains("--memory") {
+    func held() -> Double { var i = rusage_info_v6(); _ = withUnsafeMutablePointer(to: &i) { p in p.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V6, $0) } }; return Double(i.ri_phys_footprint)/1048576 }
+    let f = Frames(scale: AppDelegate.zoom*2)!, play = { for _ in 0..<300 { autoreleasepool { _ = Stage.shared.draw(into: f, scene: "bar", buddy: "Quartz", dt: 1/30, battery: BatteryState(level: 68), dark: true, mouse: .zero) } } }
+    play(); print(String(format: "icon only %.1f MB", held()))
+    for round in 1...3 {
+        autoreleasepool { for d in [true, false] { for b in Stage.shared.buddies { _ = Panel.thumb(b, d) } } }
+        let open = held(); autoreleasepool { Panel.thumbs = [:] }; let before = held()
+        if !CommandLine.arguments.contains("--keep") { autoreleasepool { Stage.shared.tidy() } }; play()
+        print(String(format: "round %d: panel open %.1f MB, closed %.1f MB, after tidying %.1f MB", round, open, before, held()))
+    }
+    exit(Stage.shared.lastError == nil ? 0 : 1)
+}
+
 // `--edges` lists characters with something solid outside the width the menu bar gives them.
 if CommandLine.arguments.contains("--edges") {
     let k: CGFloat = 2, half = AppDelegate.slot / AppDelegate.zoom / 2
