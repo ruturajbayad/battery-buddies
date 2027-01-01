@@ -3,6 +3,15 @@
   <channel>
     <title>Battery Buddies</title>
     <item>
+      <title>Version 2.4</title>
+      <pubDate>Fri, 01 Jan 2027 12:20:38 -0000</pubDate>
+      <sparkle:version>2.4</sparkle:version>
+      <sparkle:shortVersionString>2.4</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>The battery no longer freezes or flickers while your Mac is charging, or when you switch windows and desktops.</li><li>Uses much less power while the lid is closed.</li><li>Fixed the menu bar staying on top of full screen videos and apps.</li><li>Resting your palm on the trackpad no longer changes the volume or brightness by mistake.</li><li>Uses less memory when left running for days.</li></ul>]]></description>
+      <enclosure url="https://github.com/ruturajbayad/battery-buddies/releases/download/v2.4/update.dmg" sparkle:edSignature="N/XV2j8h/0hKK728FCnt3CL6ir5Oes1K6xlZfptcCkdr2Vs0LgXSWxsb9hEN0/oQ2LETteocY9o5AYSP/+0hCw==" length="3065187" type="application/octet-stream"/>
+    </item>
+    <item>
       <title>Version 2.3</title>
       <pubDate>Sun, 27 Dec 2026 19:13:39 -0000</pubDate>
       <sparkle:version>2.3</sparkle:version>
